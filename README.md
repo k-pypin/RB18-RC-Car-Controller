@@ -1,0 +1,102 @@
+# RB18 RC Car Controller
+
+Control a **Rastar Red Bull RB18** with an **ESP32-S3** and its built-in 2.4 GHz radio. The ESP32 reproduces the RF2517A remote's GFSK signal. Connect a USB-C iPhone directly to the ESP32 and open the controller in Safari. The board serves the interface over USB Ethernet without an app, internet connection, or computer during use.
+
+## What works
+
+- The USB-C iPhone controller was confirmed on the physical car. The Serial firmware with capture-derived timing was also verified with a short forward test at 2446.1 MHz.
+- The current web interface offers **Buttons**, **Sliders**, and an **eight-way Stick**. Steering and rolling tyres animate from control input. The latest interface was tested in a browser simulator and served from the flashed board over USB Ethernet. Its English translation is a source-level interface update.
+- The firmware stops movement commands on release, explicit stop, or connection loss. After movement, it schedules three neutral frames if the board still has power. The 200 ms command timeout was tested in software. Physical stopping on link loss and operation on 2426.1 MHz remain unverified.
+- The car provides no telemetry. Wheel animation follows commands and does not measure physical motion.
+
+## Hardware and software
+
+- ESP32-S3 board with native USB data connected to the chip, at least 4 MB flash, and access to BOOT and RESET/EN. Tested on an ESP32-S3 revision v0.2 with 4 MB flash and 2 MB PSRAM. This project does not use PSRAM.
+- Rastar Red Bull RB18 with the RF2517A remote protocol, plus a USB-C iPhone and a data-capable USB cable for the web controller.
+- ESP-IDF **v5.3.5**, including its ESP32-S3 toolchain and Python environment. The firmware uses C++20 for framing, modulation, and control, with C for the low-level RF and USB networking adapters.
+- Initial build of the phone firmware downloads the versions in [phone/dependencies.lock](phone/dependencies.lock), including esp_tinyusb 2.4.0. Python client and test dependencies are in [tools/requirements.txt](tools/requirements.txt).
+
+## Build and flash the iPhone firmware
+
+Clone the repository and run these commands from its root in an activated ESP-IDF v5.3.5 environment.
+
+```sh
+git clone https://github.com/k-pypin/RB18-RC-Car-Controller.git
+cd RB18-RC-Car-Controller
+idf.py -C phone build
+idf.py -C phone -p COM3 flash
+```
+
+Replace `COM3` with your device port, for example `/dev/ttyACM0` on Linux. The build produces `phone/build/rb18_usb.bin`. A full flash writes the bootloader, partition table, and application. Save the original flash first if you need to restore its existing contents. On the existing project partition layout, an application-only update can use `idf.py -C phone -p COM3 app-flash`. The application starts at `0x10000`.
+
+Once the phone app boots, the native USB port becomes a CDC-NCM Ethernet interface and the COM port disappears. To flash again, hold BOOT, press and release RESET/EN, then release BOOT. On a board without a reset button, plug it into the computer while holding BOOT. Select the serial port that reappears. After writing, reset or reconnect the board with BOOT released if it stays in the loader. See [ESP32-S3 boot mode selection](https://docs.espressif.com/projects/esptool/en/release-v4/esp32s3/advanced-topics/boot-mode-selection.html).
+
+On Windows, [tools/idf.cmd](tools/idf.cmd) is an optional wrapper for an ESP-IDF checkout under `.sdk/idf` with tools installed under `.sdk/tools`.
+
+## Drive from iPhone
+
+1. Unplug the board from the computer. Connect it to the unlocked iPhone with a USB-C data cable.
+2. Open [http://192.168.18.1/](http://192.168.18.1/) in Safari. The board serves the page and assigns an address in `192.168.18.0/24` via DHCP. It advertises no internet gateway. The initial WebSocket status should be `SAFE`.
+3. Lift the car's wheels for the first drive test. Tap **Enable controls** and wait for **Neutral**. Select **Buttons**, **Sliders**, or **Stick**. Center or release the controls for neutral. Switching modes clears the current input. The radio only starts preparing after arming.
+4. Tap **STOP** before unplugging. A disconnected or unpowered ESP32 cannot deliver further commands.
+
+The web interface uses HTTP and WebSocket through the USB cable. The iPhone does not share the ESP32's RF path. The web firmware uses 2446.1 MHz with the capture-derived timing profile. The controls select discrete directions and combinations without proportional speed. If the page fails to load, look for the USB Ethernet interface in iPhone settings and check the data cable. For manual IPv4 configuration, use `192.168.18.2` with mask `255.255.255.0` and leave the gateway and DNS blank.
+
+## USB Serial firmware and desktop client
+
+The separate Serial project lives at the repository root. This build command selects the timing used in the successful physical drive test.
+
+```sh
+idf.py -B build-capture -DRASTAR_CAPTURE_TIMING=ON build
+idf.py -B build-capture -DRASTAR_CAPTURE_TIMING=ON -p COM3 flash
+python -m pip install -r tools/requirements.txt
+python tools/drive.py --port COM3 --usb-check
+```
+
+For keyboard control on the bench, run `python tools/drive.py --port COM3 --band 2446 --enable-rf --keyboard`. Hold WASD or the arrows and press Space or Esc to stop and exit. The default client action queries status only. The `--test` option sends one neutral frame when paired with `--enable-rf`.
+
+The Serial line protocol uses LF or CRLF at 115200 8N1. `STATUS` reads state, `ARM 2446` selects the high band, `GO <mask>` submits a decimal command mask, and `STOP` disarms. Renew GO every 50 ms while driving. The WebSocket protocol uses `ARM` without a band argument and otherwise uses the same GO masks. A live connection alone does not renew the movement timeout.
+
+## Radio implementation
+
+| Parameter | Value |
+| --- | --- |
+| Carrier centers | Approximately 2446.1 MHz and 2426.1 MHz |
+| Frame preamble and sync | `AA AA AA AA 75 B5 47 21` at 1 Mbit/s |
+| Data | 124 bits, MSB first, Manchester at 250 kbit/s. A one starts with the higher-frequency chip |
+| Packet duration | 560 μs from preamble through the last Manchester bit |
+| Capture-derived tones | 197 μs before the preamble and 27 μs after the packet, approximately +356 kHz relative to center |
+| Modulation | Continuous-phase GFSK, nominal ±434 kHz deviation, Gaussian shaping with BT 0.45 |
+| High-band header | `A1 DE 10 10 1E CB 94 05 D9 34 F7` |
+| Low-band header | `A1 DE 90 10 1E CB 94 05 DE 81 E2` |
+
+Movement masks are forward `1`, reverse `2`, left `4`, right `8`, and neutral `0`. Combine compatible masks with bitwise OR. On the high band the three command bytes are `0x0F ^ mask`, `0xE3 ^ mask`, and `0x16 ^ mask`. The 12-bit check field starts at `0xCD7`. For each set mask bit at index `i`, XOR `0x142 << i` into it and keep the low 12 bits. The lower-band suffixes are taken from decoded captures in [main/frame.hpp](main/frame.hpp).
+
+The S3 IQ transmitter path supports 40 and 80 MS/s. A single 16,128-word window lasts 403.2 μs at 40 MS/s. The working profile lasts 784 μs, or 31,360 packed IQ samples. [main/wave.hpp](main/wave.hpp) preloads two reserved RF SRAM banks with an overlapping region. [main/radio.c](main/radio.c) switches banks at 397 μs while IQ playback runs, then stops playback at 789 μs. This uses undocumented PHY behavior. The car accepted a forward command with these settings. The RF waveform across the bank switch was not measured with an independent receiver. The shorter 8/4 μs tone profile remains available in the Serial build for comparison.
+
+The PHY tunes to Wi-Fi channel 8 or 4 as a frequency reference. Baseband IQ shifts the center by −900 kHz. Use the tested ESP-IDF version and keep standard Wi-Fi and BLE disabled while the custom transmitter is active. The configured IQ amplitude is 32/511 and the vendor preparation backoff argument is 120. These settings have no calibrated dBm equivalent. The vendored PHY library comes from ESP-IDF, and the tested ESP32-S3 `libphy.a` has SHA-256 `29dcc18a035801bd41486d5d59f3caeb62f8ed153533c488828bffef1abb99fd`.
+
+## Decode and test
+
+```sh
+python -m pip install -r tools/requirements.txt
+python tests/captures.py decoded.json
+```
+
+[decoded.json](decoded.json) contains decoded observations from eleven SigMF archives. The original IQ archives are not required to build or run the controller and are not included. If you have the original archives, place them in the project root and rerun the decoder and timing analysis.
+
+```sh
+python tools/decode.py --json decoded.json
+python tools/measure_tones.py --cross-check decoded.json
+```
+
+The decoder treats each recorded snapshot independently. It uses frequency discrimination, sync correlation, and Manchester decoding. Eight complete high-band forward packets matched the expected fields with zero Manchester errors. The shorter 40 MS/s snapshots also provide partial frames for protocol checks.
+
+On Windows with MSVC Build Tools and Python dependencies installed, run `tests\host.cmd`. This checks the state machine, command parser, both waveform timing profiles, 18 generated IQ vectors per profile, and the phone controller's timeout and ownership rules. To preview the web interface without hardware, install `aiohttp`, run `python tests/preview.py`, and open [http://127.0.0.1:8178/](http://127.0.0.1:8178/). For a read-only board check over USB Ethernet, use `python tests/usb_status.py 192.168.18.2` from the computer holding that address. The latter also requires the `websockets` package.
+
+## License and references
+
+- This project is distributed under GPL-3.0-or-later. See [LICENSE](LICENSE).
+- The S3 RF adapter is based on [esp32-iq-tx](https://github.com/whstudio123/esp32-iq-tx/tree/cf88cb6ab367c9db44d5af81d85923cfc883751e), particularly `firmware/src/targets/esp32s3.c`. This project changes SRAM reservation, channel setup, playback timing, and bank selection.
+- [esp-sdr](https://github.com/ESPARGOS/esp-sdr/tree/3ab3b65bb62f2d9427ee33c2c3b627427e729294) informed the bank-switching approach and provided the original capture format.
+- The USB network adapter was adapted from the CC0 example `examples/network/sta2eth/main/usb_ncm_iface.c` in [ESP-IDF v5.3.5](https://github.com/espressif/esp-idf/tree/v5.3.5).
