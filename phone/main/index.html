@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101318">
+<title>RB18 · Remote</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#101318;color:#f5f6fa;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overscroll-behavior:none}
+main{width:min(100%,1050px);margin:auto;height:100vh;height:100dvh;min-height:228px;display:grid;
+ grid-template:"head head head" auto "turn car gas" minmax(0,1fr) "bottom bottom bottom" auto / 1fr .85fr 1fr;
+ padding:max(12px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));gap:10px}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{grid-area:head;border-bottom:1px solid #30353c;padding-bottom:10px}
+strong{font-size:23px;font-weight:950;letter-spacing:-1px;font-style:italic}
+strong:before{content:"";display:inline-block;transform:skew(-18deg);height:.72em;width:.21em;background:#ff514e;box-shadow:8px 0 #ff514e;margin-right:15px}
+small{font-size:12px;letter-spacing:.065em;color:#aeb6c3;font-weight:600}
+#link{margin-left:auto}#link:before{display:inline-block;content:"";width:8px;height:8px;background:#fa8750;border-radius:50%;margin-right:7px}
+.online #link:before{background:#5bd7ad}
+figure{grid-area:car;position:relative;margin:0;display:grid;place-items:center;grid-template-rows:minmax(0,1fr) auto;
+ background:radial-gradient(ellipse at center,#232d40,transparent 70%)}
+figure svg{height:96%;width:100%;max-height:345px;overflow:visible}
+figcaption{font-weight:700;text-align:center;font-size:clamp(14px,2.4vw,20px);line-height:1.25;padding-top:4px;min-height:2.5em;display:grid;align-items:center}
+section{display:grid;gap:16px;align-self:center;justify-self:center;width:100%;height:100%;max-height:300px;touch-action:none}
+#turn{grid-area:turn;grid-template-columns:1fr 1fr;max-height:154px}
+#gas{grid-area:gas;grid-template-rows:1fr 1fr;max-width:194px}
+button{border:0;outline-offset:3px;touch-action:none;font:inherit;font-weight:750;cursor:pointer;min-width:0}
+nav{display:flex;gap:2px;background:#090c11;padding:3px;border-radius:11px;margin-left:auto}
+nav button{background:transparent;color:#a5b0c0;border-radius:8px;font-size:13px;padding:9px 12px}
+nav button[aria-pressed=true]{color:#ffcf40;background:#303641}
+nav button:disabled{cursor:default}
+section button>*{pointer-events:none}
+#stick{display:none;grid-area:stick;justify-self:center;align-self:center;height:min(100%,330px);max-width:100%;aspect-ratio:1;min-height:0;padding:0;background:none;position:relative;color:#b7c3d2}
+#stick:disabled{opacity:.55}
+#stick svg{display:block;width:100%;height:100%;pointer-events:none}
+#nub{fill:#3f4958;stroke:#778394;stroke-width:1.5}
+#stick.active #nub{fill:#ffcf40;stroke:#ffeaa1}
+.single main{grid-template:"head head" auto "car stick" minmax(0,1fr) "bottom bottom" auto / 1fr 1.15fr}
+.single section{display:none}
+.single #stick{display:block}
+.sliders section{background:#161b23;border-radius:32px;position:relative;box-shadow:inset 0 0 0 1px #424b57;gap:0}
+.sliders #turn{height:min(100%,130px);grid-template-columns:1fr 24% 1fr}
+.sliders #gas{max-width:144px;grid-template-rows:1fr 24% 1fr}
+.sliders #turn button:last-child{grid-column:3}
+.sliders #gas button:last-child{grid-row:3}
+.sliders section button{background:transparent;border:none;box-shadow:none;font-size:0;gap:0;padding:0}
+.sliders section button.active{color:#ffcf40;transform:none;background:transparent;box-shadow:none}
+.sliders section:before,.sliders section:after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+.sliders section:before{width:58%;height:7px;background:#090b10;border-radius:6px}
+.sliders #gas:before{height:58%;width:7px}
+.sliders section:after{width:18%;aspect-ratio:1;background:#495567;border:2px solid #7c8898;border-radius:50%;box-shadow:0 4px 9px #0008}
+.sliders #gas:after{height:18%;width:auto}
+.sliders section.drag:after{background:#ffcf40;border-color:#ffeaa1}
+.sliders #turn:after{left:var(--pos,50%)}
+.sliders #gas:after{top:var(--pos,50%)}
+.sliders section button{z-index:1}
+.sliders #turn button:first-child{padding-right:32%}
+.sliders #turn button:last-child{padding-left:32%}
+.sliders #gas button:first-child{padding-bottom:min(4vh,24px)}
+.sliders #gas button:last-child{padding-top:min(4vh,24px)}
+.sliders i{width:clamp(16px,4vmin,24px)}
+section button{display:grid;place-content:center;justify-items:center;color:inherit;background:linear-gradient(#2e3540,#21262e);
+ border:1px solid #444c58;border-radius:22px;box-shadow:0 4px #090b0f,inset 0 1px #ffffff12;gap:5px;min-height:0}
+button:disabled{cursor:default;color:#858f9e}
+section button.active{background:#ffcf40;color:#171b21;border-color:#ffea99;box-shadow:0 0 28px #ffc00020;transform:translateY(2px)}
+i{display:block;width:clamp(19px,4.6vmin,30px);aspect-ratio:1;margin:5px;border:solid currentColor;border-width:0 5px 5px 0;border-radius:3px;transform:rotate(var(--angle))}
+footer{grid-area:bottom;border-top:1px solid #30353c;padding-top:10px}
+#hint{font-size:13px;line-height:1.3;color:#b9c1cf}
+#power{background:#ffcf40;color:#141821;font-size:16px;border-radius:15px;height:50px;min-width:185px;padding:0 18px;touch-action:manipulation}
+#power:disabled{background:#2d343e;color:#adb7c5}
+.armed #power{background:#ef494c;color:white;font-size:19px;letter-spacing:.075em}
+.armed figcaption{color:#ffcf40}
+@media (orientation:portrait){
+ main{grid-template:"head head" auto "car car" minmax(0,1fr) "turn gas" minmax(150px,32dvh) "bottom bottom" auto / 1.28fr 1fr;gap:16px}
+ footer{flex-direction:column-reverse;text-align:center}
+ #power{width:100%;height:55px} #turn{height:70%}
+ .single main{grid-template:"head" auto "car" minmax(0,1fr) "stick" minmax(172px,37dvh) "bottom" auto / 1fr;gap:9px}
+ figcaption{min-height:1.5em}
+ header small:first-of-type{font-size:11px}
+}
+@media(max-width:675px){
+ header{gap:5px}header small:first-of-type{display:none}
+ nav button{font-size:12px;padding:10px}
+ #link{font-size:0;letter-spacing:0}
+ #link:before{margin:0 4px}
+ section{gap:12px}
+}
+@media(max-width:365px){main{padding-inline:12px}nav button{padding-inline:6px}}
+@media(max-height:350px){main{gap:6px;padding-block:7px}header{padding-bottom:4px}footer{padding-top:6px}#power{height:43px}section button{font-size:13px;border-radius:16px;gap:2px}}
+</style>
+<main>
+<header><strong>RB18</strong><small>2446.1 MHz</small>
+<nav aria-label="Control mode"><button id="buttons" aria-pressed="true">Buttons</button><button id="sliders" aria-pressed="false">Sliders</button><button id="single" aria-pressed="false">Stick</button></nav>
+<small id="link">Detecting USB</small></header>
+<figure>
+<svg id="car" viewBox="0 0 194 300" aria-hidden="true">
+ <defs>
+ <linearGradient id="paint"><stop stop-color="#263855"/><stop offset=".46" stop-color="#536c91"/><stop offset=".55" stop-color="#455d83"/><stop offset="1" stop-color="#1c2c48"/></linearGradient>
+ <g id="half">
+ <path d="M22 12L89 22V42L25 31Z M22 31L82 45V52L22 41Z" fill="#384c68" stroke="#72829a"/>
+ <path d="M20 10V44" stroke="#ffce39" stroke-width="5"/>
+ <path d="M49 58L94 77 50 85M48 224L83 209 51 246" fill="none" stroke="#667384" stroke-width="4"/>
+ <path d="M84 108L44 115 40 195 69 208 81 233 97 224 97 115Z" fill="#18233b" stroke="#425473"/>
+ <path d="M83 118L54 128Q52 167 82 194L90 162Z" fill="url(#paint)"/>
+ <path d="M51 146L82 174 58 164Z M52 134L73 150 55 144Z" fill="#e6484f"/>
+ </g>
+ <linearGradient id="rubber"><stop stop-color="#05070c"/><stop offset=".2" stop-color="#242731"/><stop offset=".5" stop-color="#11141b"/><stop offset=".8" stop-color="#242731"/><stop offset="1" stop-color="#05070c"/></linearGradient>
+ </defs>
+ <g stroke="#68758a" stroke-dasharray="5 9" opacity=".38"><path d="M6 0V300M188 0V300"/></g>
+ <use href="#half"/><use href="#half" transform="translate(194 0) scale(-1 1)"/>
+ <g id="wheels">
+  <g transform="translate(39.5 72)"><g id="fl"/></g>
+  <g transform="translate(154.5 72)"><g id="fr"/></g>
+  <g transform="translate(36.5 232) scale(1.14 1.1)"><g id="rl"/></g>
+  <g transform="translate(157.5 232) scale(1.14 1.1)"><g id="rr"/></g>
+ </g>
+ <path d="M90 19Q97 8 104 19L110 91 120 112 110 189 103 241H91L84 189 74 112 84 91Z" fill="url(#paint)" stroke="#7585a2"/>
+ <path d="M90 19Q97 8 104 19L106 52 97 73 88 52Z" fill="#ffcd31"/>
+ <path d="M79 113Q97 85 115 113L111 139Q97 157 83 139Z" fill="#090c15" stroke="#131c31" stroke-width="6"/>
+ <ellipse cx="97" cy="128" rx="11" ry="12" fill="#e9484a"/><path d="M87 125Q97 121 107 125" stroke="#f5b843" stroke-width="5"/>
+ <path d="M97 155L105 191 97 228 89 191Z" fill="#ef484a"/>
+ <path d="M71 231H123V272H71Z" fill="#080b13"/>
+ <path d="M46 263H148V286H46Z" fill="#212e47" stroke="#52617b" stroke-width="2"/>
+ <path d="M46 285H148" stroke="#ffcd31" stroke-width="4"/>
+ <text x="97" y="280" text-anchor="middle" fill="#fafbfd" font-family="sans-serif" font-style="italic" font-weight="bold" font-size="15" letter-spacing="3">RB18</text>
+</svg>
+<figcaption id="status" aria-live="polite">Connecting…</figcaption></figure>
+<section id="turn" aria-label="Steering">
+ <button disabled data-bit="4"><i style="--angle:135deg"></i>Left</button>
+ <button disabled data-bit="8"><i style="--angle:-45deg"></i>Right</button>
+</section>
+<section id="gas" aria-label="Throttle">
+ <button disabled data-bit="1"><i style="--angle:225deg"></i>Forward</button>
+ <button disabled data-bit="2"><i style="--angle:45deg"></i>Reverse</button>
+</section>
+<button id="stick" disabled aria-label="Eight-direction joystick">
+ <svg viewBox="-110 -110 220 220" aria-hidden="true">
+  <circle r="107" fill="#222933" stroke="#475260" stroke-width="2"/>
+  <circle r="68" fill="#141920" stroke="#384350" stroke-width="2"/>
+  <path d="M-68 0H68M0 -68V68" stroke="#303b48" stroke-width="2"/>
+  <g id="arrows"></g>
+  <g id="thumb"><circle r="35" cy="3" fill="#070a10"/><circle id="nub" r="34"/><circle r="22" fill="none" stroke="#171c24" stroke-width="1.5" opacity=".5"/></g>
+ </svg>
+</button>
+<footer><span id="hint">Connect the ESP32 over USB-C</span><button id="power" disabled>Enable controls</button></footer>
+</main>
+<script>
+'use strict';
+const power=document.querySelector('#power'), state=document.querySelector('#status');
+const hint=document.querySelector('#hint'), link=document.querySelector('#link');
+const pads=[...document.querySelectorAll('[data-bit]')], touches=new Map();
+const modes=[...document.querySelectorAll('nav button')], axes=[...document.querySelectorAll('section')];
+const stick=document.querySelector('#stick'), thumb=document.querySelector('#thumb');
+const directions=[1,9,8,10,2,6,4,5];
+let mode='buttons';
+function svg(parent,name,attrs){
+ const el=document.createElementNS('http://www.w3.org/2000/svg',name);
+ for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
+ parent.append(el);return el;
+}
+const arrows=directions.map((bit,i)=>svg(document.querySelector('#arrows'),'path',{
+ d:'M-8 -83L0 -91L8 -83',transform:'rotate('+i*45+')',fill:'none',stroke:'currentColor',
+ 'stroke-width':i%2?3:5,'stroke-linecap':'round','stroke-linejoin':'round'
+}));
+// Project tread bars on the visible half of each tyre. Steering is independent
+// of wheel rotation; the inner front wheel takes a slightly tighter angle.
+const wheels=['fl','fr','rl','rr'].map(id=>{
+ const group=document.getElementById(id);
+ svg(group,'rect',{x:-16,y:-26,width:32,height:52,rx:7,fill:'url(#rubber)',stroke:'#697889'});
+ const tread=svg(group,'path',{fill:'none',stroke:'#748297','stroke-width':2});
+ const stripe=svg(group,'path',{stroke:'#ffce39','stroke-width':3});
+ svg(group,'path',{d:'M'+(id.endsWith('l')?-12:12)+' -21v42',stroke:'#f04b4f','stroke-width':2.5});
+ return {group,tread,stripe};
+});
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let phase=0, motion=0, lastFrame=0, animation=0, steering=0;
+function drawWheels(){
+ let path='',mark='';
+ for(let i=0;i<14;i++){
+  const a=phase+i*Math.PI/7;
+  if(Math.cos(a)<=0)continue;
+  const y=(23*Math.sin(a)).toFixed(2);
+  path+='M-10 '+y+'l10 2 10 -2';
+  if(i%7===0)mark='M-9 '+y+'h18';
+ }
+ for(const w of wheels){
+  w.tread.setAttribute('d',path);
+  w.stripe.setAttribute('d',mark);
+ }
+ wheels[0].group.setAttribute('transform','rotate('+(steering*(steering<0?29:22))+')');
+ wheels[1].group.setAttribute('transform','rotate('+(steering*(steering>0?29:22))+')');
+}
+function animate(t){
+ animation=0;
+ const dt=lastFrame?Math.min(40,t-lastFrame):16;
+ lastFrame=t;
+ const goal=motion&4?-1:motion&8?1:0;
+ const delta=goal-steering;
+ steering+=reduced.matches?delta:Math.sign(delta)*Math.min(Math.abs(delta),dt/105);
+ const spin=motion&1?-1:motion&2?1:0;
+ if(!reduced.matches)phase=(phase+spin*dt*.005)%(2*Math.PI);
+ drawWheels();
+ if(!reduced.matches && (spin || steering!==goal))animation=requestAnimationFrame(animate);
+ else lastFrame=0;
+}
+function indicate(value){
+ if(value===motion)return;
+ motion=value;
+ if(!animation)animation=requestAnimationFrame(animate);
+}
+drawWheels();
+const labels=['Neutral','Forward','Reverse','','Left','Forward + left','Reverse + left','','Right','Forward + right','Reverse + right'];
+let ws, armed=false, ready=false, online=false, pending='', sent=0, previous='', reconnect;
+function mask(){
+ let value=0;
+ for(const touch of touches.values()) value|=touch.value;
+ return labels[value]?value:0;
+}
+function render(text){
+ document.body.classList.toggle('armed',armed);
+ document.body.classList.toggle('online',online);
+ power.disabled=!online;
+ power.textContent=armed?'STOP':'Enable controls';
+ link.textContent=online?'USB connected':'Disconnected';
+ if(state.textContent!==text)state.textContent=text;
+ const tips={buttons:'Hold the arrows with two fingers',sliders:'Steer on the left, drive on the right. Center for neutral.',single:'Use one finger. Center the stick for neutral.'};
+ hint.textContent=!online?'Check the USB-C connection':armed?tips[mode]:'Enable controls to drive';
+ const value=ready?mask():0;
+ indicate(value);
+ stick.disabled=!ready;
+ stick.classList.toggle('active',!!value);
+ arrows.forEach((a,i)=>a.setAttribute('stroke',value===directions[i]?'#ffcf40':'currentColor'));
+ for(const pad of pads){
+  pad.disabled=!ready;
+  pad.classList.toggle('active',!!(value & +pad.dataset.bit));
+ }
+}
+function clearInputs(){
+ touches.clear();
+ thumb.setAttribute('transform','translate(0 0)');
+ for(const axis of axes){axis.classList.remove('drag');axis.style.removeProperty('--pos')}
+ indicate(0);
+}
+function reset(text){
+ clearInputs(); armed=ready=false; previous='';
+ render(text);
+}
+function shutdown(){
+ if(armed && ws?.readyState===1) ws.send('STOP');
+ if(ws){ws.onclose=ws.onmessage=ws.onopen=null; ws.close()}
+ pending=''; online=false; reset('Disconnected');
+ clearTimeout(reconnect);
+ if(!document.hidden) reconnect=setTimeout(connect,900);
+}
+function send(cmd){
+ if(!ws || ws.readyState!==1 || pending) return;
+ pending=cmd; sent=performance.now();
+ ws.send(cmd);
+}
+function stop(){
+ clearInputs();
+ if(!armed) return;
+ if(pending){shutdown();return}
+ reset('Stopping…'); send('STOP');
+}
+function refresh(){
+ if(!ready)return;
+ render(labels[mask()]);
+ if(previous!=='GO '+mask()) send('GO '+mask());
+}
+function connect(){
+ if(document.hidden)return;
+ ws=new WebSocket('ws://'+location.host+'/control');
+ ws.onopen=()=>send('STATUS');
+ ws.onclose=shutdown;
+ ws.onmessage=({data})=>{
+  const cmd=pending; pending=''; previous=cmd; online=true;
+  if(data==='FAULT'||data==='BUSY'){
+   reset(data==='FAULT'?'Radio error':'Controller in use'); power.disabled=true;
+   hint.textContent=data==='FAULT'?'Reconnect the board':'Close the other controller tab'; return;
+  }
+  if(data==='SAFE'){reset('Controls off');return}
+  if(!armed || !['WAIT','READY','DRIVE'].includes(data)){shutdown();return}
+  ready=data!=='WAIT';
+  if(!ready) render('Starting…');
+  else refresh();
+ };
+}
+power.onclick=()=>{
+ if(armed){stop();return}
+ if(pending || !online)return;
+ armed=true;render('Starting…');send('ARM');
+};
+function selectMode(id){
+ if(!modes.some(b=>b.id===id))return;
+ clearInputs();
+ mode=id;
+ for(const b of modes){
+  b.setAttribute('aria-pressed',String(b.id===id));
+  document.body.classList.toggle(b.id,b.id===id);
+ }
+ if(ready)refresh();
+}
+for(const b of modes)b.onclick=()=>{
+ if(b.id===mode)return;
+ selectMode(b.id);
+ try{localStorage.setItem('rb18-mode',mode)}catch{}
+};
+try{selectMode(localStorage.getItem('rb18-mode')||mode)}catch{selectMode(mode)}
+
+function release(e){
+ const touch=touches.get(e.pointerId);
+ if(!touch)return;
+ touches.delete(e.pointerId);
+ touch.zone.classList.remove('drag');touch.zone.style.removeProperty('--pos');
+ if(touch.zone===stick)thumb.setAttribute('transform','translate(0 0)');
+ refresh();
+}
+function move(e){
+ const touch=touches.get(e.pointerId);
+ if(!touch || !ready)return;
+ const zone=touch.zone, box=zone.getBoundingClientRect();
+ const x=2*(e.clientX-box.left)/box.width-1, y=2*(e.clientY-box.top)/box.height-1;
+ let value=0;
+ if(zone===stick){
+  const r=Math.hypot(x,y);
+  if(r>1.12){release(e);return}
+  if(r>.24){
+   const index=Math.round(Math.atan2(x,-y)*4/Math.PI);
+   value=directions[(index+8)%8];
+  }
+  const scale=67/Math.max(1,r);
+  thumb.setAttribute('transform','translate('+x*scale+' '+y*scale+')');
+ }else if(mode==='sliders'){
+  if(Math.abs(x)>1 || Math.abs(y)>1){release(e);return}
+  const turn=zone.id==='turn', pos=turn?x:y;
+  if(Math.abs(pos)>.22)value=turn?(pos<0?4:8):(pos<0?1:2);
+  zone.style.setProperty('--pos',(50+pos*21)+'%');
+  zone.classList.toggle('drag',!!value);
+ }else{
+  if(!touch.key.contains(document.elementFromPoint(e.clientX,e.clientY))){release(e);return}
+  value=+touch.key.dataset.bit;
+ }
+ if(value!==touch.value){touch.value=value;refresh()}
+}
+for(const zone of [...axes,stick]){
+ zone.onpointerdown=e=>{
+  if(!ready || e.button!==0 || [...touches.values()].some(t=>t.zone===zone))return;
+  const key=e.target.closest('[data-bit]');
+  if(mode==='buttons' && !key)return;
+  e.preventDefault();zone.setPointerCapture(e.pointerId);
+  touches.set(e.pointerId,{zone,key,value:0});move(e);
+ };
+ zone.onpointermove=move;
+ zone.onpointerup=zone.onlostpointercapture=release;
+ zone.onpointercancel=stop;
+ zone.oncontextmenu=e=>e.preventDefault();
+}
+window.addEventListener('orientationchange',stop);
+window.addEventListener('blur',stop);
+window.addEventListener('pagehide',shutdown);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden) shutdown();
+ else {clearTimeout(reconnect);connect()}
+});
+window.addEventListener('pageshow',e=>{if(e.persisted && !document.hidden && (!ws||ws.readyState>=2))connect()});
+setInterval(()=>{
+ const elapsed=performance.now()-sent;
+ if(pending){if(elapsed>(armed?160:1500))shutdown();return}
+ if(!online)return;
+ if(armed && elapsed>=45)send('GO '+mask());
+ if(!armed && elapsed>=1000)send('STATUS');
+},15);
+connect();
+</script>
+</html>

@@ -1,0 +1,13 @@
+.sdk/
+.research/
+backups/
+build*/
+sdkconfig
+sdkconfig.old
+*.sigmf
+__pycache__/
+*.obj
+*.exe
+*.iq
+.venv/
+phone/managed_components/
