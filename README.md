@@ -11,6 +11,10 @@ Control a **Rastar Red Bull RB18** with an **ESP32-S3** and its built-in 2.4 GHz
 - The firmware stops movement commands on release, explicit stop, or connection loss. After movement, it schedules three neutral frames per selected channel if the board still has power. The 200 ms command timeout was tested in software. Physical stopping on link loss and standalone operation on 2426.1 MHz remain unverified.
 - The car provides no telemetry. Wheel animation follows commands and does not measure physical motion.
 
+## Android compatibility
+
+**The controller has not been tested on Android.** The same phone firmware may work on Android devices that support USB host mode (OTG) and recognize the ESP32-S3 as a CDC-NCM USB Ethernet adapter. To check, connect the board with a USB data cable and open [http://192.168.18.1/](http://192.168.18.1/) in Chrome. Look for **USB connected** before enabling the controls.
+
 ## Hardware and software
 
 - ESP32-S3 board with native USB data connected to the chip, at least 4 MB flash, and access to BOOT and RESET/EN. Tested on an ESP32-S3 revision v0.2 with 4 MB flash and 2 MB PSRAM. This project does not use PSRAM.
