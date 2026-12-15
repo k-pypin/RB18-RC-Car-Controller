@@ -18,16 +18,20 @@ async def control(request):
         if time.monotonic() - last > .2:
             active = False
         last = time.monotonic()
-        if msg.data == "ARM":
+        if msg.data in ("ARM", "ARM 0", "ARM 1", "ARM 2", "ARM 3"):
             active = True
         if msg.data == "STOP":
             active = False
         if msg.data not in ("GO 0", "STATUS"):
             print(msg.data, flush=True)
-        await ws.send_str("SAFE" if not active else "READY" if msg.data in ("ARM","GO 0") else "DRIVE")
+        await ws.send_str("SAFE" if not active else "READY" if msg.data.startswith("ARM") or msg.data == "GO 0" else "DRIVE")
     return ws
 
 
+async def stats(request):
+    return web.json_response(dict(high=0, low=0, errors=0))
+
+
 app = web.Application()
-app.add_routes([web.get("/", index), web.get("/control", control)])
+app.add_routes([web.get("/", index), web.get("/stats", stats), web.get("/control", control)])
 web.run_app(app, host="127.0.0.1", port=8178)

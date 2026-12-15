@@ -5,8 +5,8 @@ Control a **Rastar Red Bull RB18** with an **ESP32-S3** and its built-in 2.4 GHz
 ## What works
 
 - The USB-C iPhone controller was confirmed on the physical car. The Serial firmware with capture-derived timing was also verified with a short forward test at 2446.1 MHz.
-- The current web interface offers **Buttons**, **Sliders**, and an **eight-way Stick**. Steering and rolling tyres animate from control input. The latest interface was tested in a browser simulator and served from the flashed board over USB Ethernet. Its English translation is a source-level interface update.
-- The firmware stops movement commands on release, explicit stop, or connection loss. After movement, it schedules three neutral frames if the board still has power. The 200 ms command timeout was tested in software. Physical stopping on link loss and operation on 2426.1 MHz remain unverified.
+- The current web interface offers **Buttons**, **Sliders**, and a **six-way Stick**. Steering and rolling tyres animate from control input.
+- The firmware stops movement commands on release, explicit stop, or connection loss. After movement, it schedules three neutral frames per selected channel if the board still has power. The 200 ms command timeout was tested in software. Physical stopping on link loss and standalone operation on 2426.1 MHz remain unverified.
 - The car provides no telemetry. Wheel animation follows commands and does not measure physical motion.
 
 ## Hardware and software
@@ -37,10 +37,12 @@ On Windows, [tools/idf.cmd](tools/idf.cmd) is an optional wrapper for an ESP-IDF
 
 1. Unplug the board from the computer. Connect it to the unlocked iPhone with a USB-C data cable.
 2. Open [http://192.168.18.1/](http://192.168.18.1/) in Safari. The board serves the page and assigns an address in `192.168.18.0/24` via DHCP. It advertises no internet gateway. The initial WebSocket status should be `SAFE`.
-3. Lift the car's wheels for the first drive test. Tap **Enable controls** and wait for **Neutral**. Select **Buttons**, **Sliders**, or **Stick**. Center or release the controls for neutral. Switching modes clears the current input. The radio only starts preparing after arming.
-4. Tap **STOP** before unplugging. A disconnected or unpowered ESP32 cannot deliver further commands.
+3. Lift the car's wheels for the first drive test. Tap **Play** (top right) and wait for **Neutral**. Select **Buttons**, **Sliders**, or **Stick**. Center or release the controls for neutral. Stick supports forward and reverse, each with left, straight or right steering. Drag past the rim to keep driving. Release, center the stick or move into the horizontal neutral zone to stop. Buttons and Sliders also support steering without throttle. Switching modes clears the current input. The radio only starts preparing after arming.
+4. Tap the red **Stop** button at the top right before unplugging. A disconnected or unpowered ESP32 cannot deliver further commands.
 
-The web interface uses HTTP and WebSocket through the USB cable. The iPhone does not share the ESP32's RF path. The web firmware uses 2446.1 MHz with the capture-derived timing profile. The controls select discrete directions and combinations without proportional speed. If the page fails to load, look for the USB Ethernet interface in iPhone settings and check the data cable. For manual IPv4 configuration, use `192.168.18.2` with mask `255.255.255.0` and leave the gateway and DNS blank.
+**Cold start:** The tested car started without the original remote in Dual Band when Standard failed. This does not establish a dedicated pairing handshake or identify which channel the car listened to at startup.
+
+The web interface uses HTTP and WebSocket through the USB cable. The iPhone does not share the ESP32's RF path. The web interface defaults to Dual Band with the capture-derived timing profile. The controls select discrete directions and combinations without proportional speed. If the page fails to load, look for the USB Ethernet interface in iPhone settings and check the data cable. For manual IPv4 configuration, use `192.168.18.2` with mask `255.255.255.0` and leave the gateway and DNS blank.
 
 ## USB Serial firmware and desktop client
 
@@ -55,7 +57,22 @@ python tools/drive.py --port COM3 --usb-check
 
 For keyboard control on the bench, run `python tools/drive.py --port COM3 --band 2446 --enable-rf --keyboard`. Hold WASD or the arrows and press Space or Esc to stop and exit. The default client action queries status only. The `--test` option sends one neutral frame when paired with `--enable-rf`.
 
-The Serial line protocol uses LF or CRLF at 115200 8N1. `STATUS` reads state, `ARM 2446` selects the high band, `GO <mask>` submits a decimal command mask, and `STOP` disarms. Renew GO every 50 ms while driving. The WebSocket protocol uses `ARM` without a band argument and otherwise uses the same GO masks. A live connection alone does not renew the movement timeout.
+The Serial line protocol uses LF or CRLF at 115200 8N1. `STATUS` reads state, `ARM 2446` selects the high band, `GO <mask>` submits a decimal command mask, and `STOP` disarms. Renew GO every 50 ms while driving. The WebSocket protocol accepts `ARM` for Standard or `ARM 0` through `ARM 3` for the profiles below and otherwise uses the same GO masks. A live connection alone does not renew the movement timeout.
+
+## Experimental phone profiles
+
+Open the gear menu while stopped. Reloading the page restores Dual Band. Play enables the selected profile. **Keep Alive and Combined start transmitting neutral frames as soon as the radio is ready**, even before the first touch.
+
+| ID | Profile | Channels (MHz) | While idle and armed |
+|---|---|---|---|
+| 0 | Standard | 2446.1 | Silent after release frames |
+| 1 | Keep Alive | 2446.1 | Repeat neutral |
+| 2 | Dual Band | Alternate 2446.1 and 2426.1 | Silent after release frames |
+| 3 | Combined | Alternate 2446.1 and 2426.1 | Repeat neutral |
+
+The scheduler targets 20 ms between successive bursts (about 40 ms per channel when alternating). Release schedules immediate neutral. Stop, USB loss or lease expiry ends periodic transmission after any remaining release frames. Keep the board powered during stopping. Neither the channel switching time nor a pairing handshake has been verified on air.
+
+The footer shows TX high / low and ERR since boot, also available at `GET /stats`. TX counts completed driver calls. ERR counts reported initialization or burst failures. No receiver acknowledgments are available. To investigate missed commands, compare a cold start and repeated short release/repress cycles separately for each profile with the original transmitter off. Record both counters and whether the wheels respond. LED blinking on the original transmitter alone cannot establish pairing.
 
 ## Radio implementation
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <cstring>
+#include <cstdio>
 #include "remote.hpp"
 #include "wave.hpp"
 #include "radio.h"
@@ -15,6 +16,9 @@ extern const char index_html[] asm("_binary_index_html_start");
 namespace {
 using namespace rastar;
 Remote remote;
+struct Counters {
+    unsigned high = 0, low = 0, errors = 0;
+} counters;
 portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 struct Lock {
     Lock() { portENTER_CRITICAL(&mux); }
@@ -27,7 +31,7 @@ esp_err_t page(httpd_req_t *req) {
     httpd_resp_set_hdr(req, "X-Frame-Options", "DENY");
     httpd_resp_set_hdr(req, "Content-Security-Policy",
                        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
-                       "connect-src ws://192.168.18.1; frame-ancestors 'none'; base-uri 'none'");
+                       "connect-src 'self' ws://192.168.18.1; frame-ancestors 'none'; base-uri 'none'");
     return httpd_resp_send(req, index_html, HTTPD_RESP_USE_STRLEN);
 }
 
@@ -64,6 +68,20 @@ esp_err_t socket_command(httpd_req_t *req) {
     return httpd_ws_send_frame(req, &packet);
 }
 
+esp_err_t stats(httpd_req_t *req) {
+    Counters snapshot;
+    {
+        Lock lock;
+        snapshot = counters;
+    }
+    char json[96];
+    std::snprintf(json, sizeof json, R"({"high":%u,"low":%u,"errors":%u})",
+                  snapshot.high, snapshot.low, snapshot.errors);
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    return httpd_resp_sendstr(req, json);
+}
+
 void serve() {
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.stack_size = 5120;
@@ -78,6 +96,11 @@ void serve() {
     root.method = HTTP_GET;
     root.handler = page;
     ESP_ERROR_CHECK(httpd_register_uri_handler(server, &root));
+    httpd_uri_t info{};
+    info.uri = "/stats";
+    info.method = HTTP_GET;
+    info.handler = stats;
+    ESP_ERROR_CHECK(httpd_register_uri_handler(server, &info));
     httpd_uri_t ws{};
     ws.uri = "/control";
     ws.method = HTTP_GET;
@@ -89,30 +112,37 @@ void serve() {
 void service() {
     static const Modulator mod;
     static int loaded = -1;
+    Band band = Band::high;
     bool init;
     int value;
     {
         Lock lock;
-        value = remote.due(esp_timer_get_time(), usb_online());
+        value = remote.due(esp_timer_get_time(), usb_online(), &band);
         init = remote.needs_init();
     }
     if (init) {
         const bool ok = radio_init() == ESP_OK;
         Lock lock;
+        if (!ok) ++counters.errors;
         remote.initialized(ok);
         return;
     }
     if (value < 0) return;
-    if (value != loaded) {
-        mod.load(frame(value, Band::high), radio_bank(0), radio_bank(1));
-        loaded = value;
+    const int key = value + (band == Band::low ? 16 : 0);
+    if (key != loaded) {
+        mod.load(frame(value, band), radio_bank(0), radio_bank(1));
+        loaded = key;
     }
     {
         Lock lock;
         if (!remote.current(value, esp_timer_get_time(), usb_online())) return;
     }
-    if (radio_burst(unsigned(Band::high)) != ESP_OK) {
-        Lock lock;
+    const auto result = radio_burst(unsigned(band));
+    Lock lock;
+    if (result == ESP_OK) {
+        ++(band == Band::high ? counters.high : counters.low);
+    } else {
+        ++counters.errors;
         remote.fault();
     }
 }

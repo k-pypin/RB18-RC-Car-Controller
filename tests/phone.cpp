@@ -4,6 +4,39 @@
 #include <cstdio>
 using rastar::Remote;
 int main() {
+    for (int i=0; i<4; ++i) {
+        Remote test;
+        const char* commands[] = {"ARM 0","ARM 1","ARM 2","ARM 3"};
+        const bool idle = i & 1, dual = i & 2;
+        using rastar::Band;
+        Band band;
+        assert(test.input(2,"ARM 4",0)=="SAFE" && !test.needs_init());
+        assert(test.input(2,commands[i],1)=="WAIT");
+        test.initialized(true);
+        assert(test.due(2,true,&band)==(idle ? 0 : -1));
+        assert(test.input(2,"GO 1",3)=="DRIVE");
+        assert(test.due(20002,true,&band)==1);
+        assert(band==(dual && idle ? Band::low : Band::high));
+        assert(test.input(2,"GO 0",21000)=="READY");
+        assert(test.due(21000,true,&band)==0);
+        assert(test.input(2,"GO 1",22000)=="DRIVE");
+        assert(!test.current(0,22001,true));
+        assert(test.due(41000,true,&band)==1);
+        assert(test.input(2,"STOP",42000)=="SAFE");
+        for(int j=0;j<(dual?6:3);++j){
+            assert(test.due(42000+j*20000,true,&band)==0);
+            assert(band==(dual && (bool(j%2)==idle) ? Band::low : Band::high));
+        }
+        assert(test.due(162000,true)<0);
+        assert(test.input(2,commands[i],170000)=="READY");
+        assert(test.due(170001,true)==(idle?0:-1));
+        assert(test.due(370000,true)<0);
+        assert(test.input(2,commands[i],380000)=="READY");
+        assert(test.due(380001,true)==(idle?0:-1));
+        assert(test.due(380002,false)<0);
+        if(idle) assert(!test.current(0,380003,true));
+    }
+    puts("PASS: four profiles, quick restart, channel order, idle shutdown");
     Remote r;
     assert(r.input(1,"STATUS",0) == "SAFE" && !r.needs_init());
     assert(r.input(1,"GO 1",1) == "SAFE");

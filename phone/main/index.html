@@ -8,7 +8,7 @@
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#101318;color:#f5f6fa;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overscroll-behavior:none}
 main{width:min(100%,1050px);margin:auto;height:100vh;height:100dvh;min-height:228px;display:grid;
- grid-template:"head head head" auto "turn car gas" minmax(0,1fr) "bottom bottom bottom" auto / 1fr .85fr 1fr;
+ grid-template:"head head head" auto "turn car gas" minmax(0,1fr) "bottom bottom bottom" auto / 1fr .62fr 1fr;
  padding:max(12px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));gap:10px}
 header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header{grid-area:head;border-bottom:1px solid #30353c;padding-bottom:10px}
@@ -21,26 +21,26 @@ figure{grid-area:car;position:relative;margin:0;display:grid;place-items:center;
  background:radial-gradient(ellipse at center,#232d40,transparent 70%)}
 figure svg{height:96%;width:100%;max-height:345px;overflow:visible}
 figcaption{font-weight:700;text-align:center;font-size:clamp(14px,2.4vw,20px);line-height:1.25;padding-top:4px;min-height:2.5em;display:grid;align-items:center}
-section{display:grid;gap:16px;align-self:center;justify-self:center;width:100%;height:100%;max-height:300px;touch-action:none}
-#turn{grid-area:turn;grid-template-columns:1fr 1fr;max-height:154px}
-#gas{grid-area:gas;grid-template-rows:1fr 1fr;max-width:194px}
+section{display:grid;gap:16px;align-self:center;justify-self:center;width:100%;height:100%;max-height:420px;touch-action:none}
+#turn{grid-area:turn;grid-template-columns:1fr 1fr;max-height:240px}
+#gas{grid-area:gas;grid-template-rows:1fr 1fr;max-width:270px}
 button{border:0;outline-offset:3px;touch-action:none;font:inherit;font-weight:750;cursor:pointer;min-width:0}
 nav{display:flex;gap:2px;background:#090c11;padding:3px;border-radius:11px;margin-left:auto}
 nav button{background:transparent;color:#a5b0c0;border-radius:8px;font-size:13px;padding:9px 12px}
 nav button[aria-pressed=true]{color:#ffcf40;background:#303641}
 nav button:disabled{cursor:default}
 section button>*{pointer-events:none}
-#stick{display:none;grid-area:stick;justify-self:center;align-self:center;height:min(100%,330px);max-width:100%;aspect-ratio:1;min-height:0;padding:0;background:none;position:relative;color:#b7c3d2}
+#stick{display:none;grid-area:stick;justify-self:center;align-self:center;height:min(100%,440px);max-width:100%;aspect-ratio:1;min-height:0;padding:0;background:none;position:relative;color:#b7c3d2}
 #stick:disabled{opacity:.55}
 #stick svg{display:block;width:100%;height:100%;pointer-events:none}
 #nub{fill:#3f4958;stroke:#778394;stroke-width:1.5}
 #stick.active #nub{fill:#ffcf40;stroke:#ffeaa1}
-.single main{grid-template:"head head" auto "car stick" minmax(0,1fr) "bottom bottom" auto / 1fr 1.15fr}
+.single main{grid-template:"head head" auto "car stick" minmax(0,1fr) "bottom bottom" auto / 1fr 1.4fr}
 .single section{display:none}
 .single #stick{display:block}
 .sliders section{background:#161b23;border-radius:32px;position:relative;box-shadow:inset 0 0 0 1px #424b57;gap:0}
-.sliders #turn{height:min(100%,130px);grid-template-columns:1fr 24% 1fr}
-.sliders #gas{max-width:144px;grid-template-rows:1fr 24% 1fr}
+.sliders #turn{height:min(100%,200px);grid-template-columns:1fr 24% 1fr}
+.sliders #gas{max-width:215px;grid-template-rows:1fr 24% 1fr}
 .sliders #turn button:last-child{grid-column:3}
 .sliders #gas button:last-child{grid-row:3}
 .sliders section button{background:transparent;border:none;box-shadow:none;font-size:0;gap:0;padding:0}
@@ -58,40 +58,58 @@ section button>*{pointer-events:none}
 .sliders #turn button:last-child{padding-left:32%}
 .sliders #gas button:first-child{padding-bottom:min(4vh,24px)}
 .sliders #gas button:last-child{padding-top:min(4vh,24px)}
-.sliders i{width:clamp(16px,4vmin,24px)}
+.sliders i{width:clamp(20px,5vmin,32px)}
 section button{display:grid;place-content:center;justify-items:center;color:inherit;background:linear-gradient(#2e3540,#21262e);
  border:1px solid #444c58;border-radius:22px;box-shadow:0 4px #090b0f,inset 0 1px #ffffff12;gap:5px;min-height:0}
 button:disabled{cursor:default;color:#858f9e}
 section button.active{background:#ffcf40;color:#171b21;border-color:#ffea99;box-shadow:0 0 28px #ffc00020;transform:translateY(2px)}
-i{display:block;width:clamp(19px,4.6vmin,30px);aspect-ratio:1;margin:5px;border:solid currentColor;border-width:0 5px 5px 0;border-radius:3px;transform:rotate(var(--angle))}
-footer{grid-area:bottom;border-top:1px solid #30353c;padding-top:10px}
+i{display:block;width:clamp(23px,6vmin,38px);aspect-ratio:1;margin:5px;border:solid currentColor;border-width:0 5px 5px 0;border-radius:3px;transform:rotate(var(--angle))}
+footer{grid-area:bottom;justify-content:center;text-align:center}
 #hint{font-size:13px;line-height:1.3;color:#b9c1cf}
-#power{background:#ffcf40;color:#141821;font-size:16px;border-radius:15px;height:50px;min-width:185px;padding:0 18px;touch-action:manipulation}
+#power{background:#ffcf40;color:#141821;display:grid;place-items:center;border-radius:50%;width:44px;height:44px;flex:none;padding:0;touch-action:manipulation}
 #power:disabled{background:#2d343e;color:#adb7c5}
-.armed #power{background:#ef494c;color:white;font-size:19px;letter-spacing:.075em}
+.armed #power{background:#ef494c;color:white}
+#power:before{content:"";margin-left:4px;border:10px solid transparent;border-left:16px solid currentColor;border-right:0}
+.armed #power:before{margin:0;border:0;width:17px;height:17px;background:currentColor;border-radius:3px}
 .armed figcaption{color:#ffcf40}
 @media (orientation:portrait){
- main{grid-template:"head head" auto "car car" minmax(0,1fr) "turn gas" minmax(150px,32dvh) "bottom bottom" auto / 1.28fr 1fr;gap:16px}
- footer{flex-direction:column-reverse;text-align:center}
- #power{width:100%;height:55px} #turn{height:70%}
- .single main{grid-template:"head" auto "car" minmax(0,1fr) "stick" minmax(172px,37dvh) "bottom" auto / 1fr;gap:9px}
+ main{grid-template:"head head" auto "car car" minmax(0,1fr) "turn gas" minmax(160px,40dvh) "bottom bottom" auto / 1.4fr 1fr;gap:10px}
+ #turn{height:85%}
+ .single main{grid-template:"head" auto "car" minmax(0,1fr) "stick" minmax(180px,min(49dvh,calc(100vw - 36px),440px)) "bottom" auto / 1fr;gap:9px}
  figcaption{min-height:1.5em}
  header small:first-of-type{font-size:11px}
 }
-@media(max-width:675px){
+@media(max-width:760px){
  header{gap:5px}header small:first-of-type{display:none}
  nav button{font-size:12px;padding:10px}
  #link{font-size:0;letter-spacing:0}
  #link:before{margin:0 4px}
  section{gap:12px}
 }
-@media(max-width:365px){main{padding-inline:12px}nav button{padding-inline:6px}}
-@media(max-height:350px){main{gap:6px;padding-block:7px}header{padding-bottom:4px}footer{padding-top:6px}#power{height:43px}section button{font-size:13px;border-radius:16px;gap:2px}}
+@media(max-width:390px){main{padding-inline:12px}nav button{padding-inline:6px}}
+@media(max-width:350px){strong:before{display:none}strong{font-size:18px}nav button{padding-inline:5px}}
+@media(max-height:350px){main{gap:6px;padding-block:7px}header{padding-bottom:4px}footer{padding:0}section button{font-size:13px;border-radius:16px;gap:2px}}
+#settings{display:grid;place-items:center;background:#242b35;color:#dde5ef;border-radius:50%;padding:0;width:42px;height:42px;flex:none}
+#settings:disabled{opacity:.4}
+dialog{background:#171d26;color:inherit;border:1px solid #424b57;border-radius:20px;padding:16px;width:min(94vw,390px);max-height:90dvh}
+dialog::backdrop{background:#06080ccc}
+dialog h2{margin:0;font-size:19px}
+dialog p{color:#bac6d6;font-size:13px;margin:10px 0}
+#profiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#profiles button{border:1px solid #424b57;background:#252e3a;color:inherit;border-radius:12px;padding:12px 3px}
+#profiles button[aria-pressed=true]{color:#101318;background:#ffcf40}
+#profiles span{display:block;font-size:11px;font-weight:500;margin-top:5px}
+#close{background:transparent;color:#ffcf40;float:right;padding:4px 6px 12px}
+#stats{font-size:12px;font-variant-numeric:tabular-nums;color:#bac6d6;white-space:nowrap}
+.armed #hint{display:none}
+@media(max-width:510px){strong{display:none}#link{margin-left:0}nav{margin:0 auto 0 0}header{gap:4px}nav button{padding-inline:7px}}
+@media(max-width:360px){nav button{padding-inline:5px}#link{display:none}}
 </style>
 <main>
-<header><strong>RB18</strong><small>2446.1 MHz</small>
+<header><strong>RB18</strong><small id="band">2446 / 2426 MHz</small>
 <nav aria-label="Control mode"><button id="buttons" aria-pressed="true">Buttons</button><button id="sliders" aria-pressed="false">Sliders</button><button id="single" aria-pressed="false">Stick</button></nav>
-<small id="link">Detecting USB</small></header>
+<small id="link">Detecting USB</small><button id="settings" aria-label="Radio settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 2h4l.6 2.6 2 .9 2.4-1.2 2.1 3.5-2 1.9v4.6l2 1.9-2.1 3.5-2.4-1.2-2 .9L14 22h-4l-.6-2.6-2-.9L5 19.7l-2.1-3.5 2-1.9V9.7l-2-1.9L5 4.3l2.4 1.2 2-.9Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+<button id="power" disabled aria-label="Enable controls"></button></header>
 <figure>
 <svg id="car" viewBox="0 0 194 300" aria-hidden="true">
  <defs>
@@ -133,17 +151,30 @@ footer{grid-area:bottom;border-top:1px solid #30353c;padding-top:10px}
  <button disabled data-bit="1"><i style="--angle:225deg"></i>Forward</button>
  <button disabled data-bit="2"><i style="--angle:45deg"></i>Reverse</button>
 </section>
-<button id="stick" disabled aria-label="Eight-direction joystick">
+<button id="stick" disabled aria-label="Six-direction joystick">
  <svg viewBox="-110 -110 220 220" aria-hidden="true">
   <circle r="107" fill="#222933" stroke="#475260" stroke-width="2"/>
   <circle r="68" fill="#141920" stroke="#384350" stroke-width="2"/>
-  <path d="M-68 0H68M0 -68V68" stroke="#303b48" stroke-width="2"/>
+  <path d="M-68 0H68" stroke="#202a38" stroke-width="16"/>
+  <path d="M-97 0H-43M43 0H97" stroke="#677384" stroke-width="2" stroke-dasharray="4 4"/>
   <g id="arrows"></g>
   <g id="thumb"><circle r="35" cy="3" fill="#070a10"/><circle id="nub" r="34"/><circle r="22" fill="none" stroke="#171c24" stroke-width="1.5" opacity=".5"/></g>
  </svg>
 </button>
-<footer><span id="hint">Connect the ESP32 over USB-C</span><button id="power" disabled>Enable controls</button></footer>
+<footer><span id="hint">Connect the ESP32 over USB-C</span><span id="stats" hidden></span></footer>
 </main>
+<dialog id="radio" aria-labelledby="title">
+<button id="close">Done</button><h2 id="title">Radio settings</h2>
+<p>Select a profile before pressing Play.</p>
+<div id="profiles">
+<button aria-pressed="false">Standard<span>2446.1 MHz</span></button>
+<button aria-pressed="false">Keep Alive<span>2446.1 MHz + idle</span></button>
+<button aria-pressed="true">Dual Band<span>2446.1 / 2426.1 MHz</span></button>
+<button aria-pressed="false">Combined<span>Both channels + idle</span></button>
+</div>
+<p>Idle sends neutral frames while enabled. Stop ends transmission after any pending neutral frames.</p>
+<p id="details">Reading counters...</p>
+</dialog>
 <script>
 'use strict';
 const power=document.querySelector('#power'), state=document.querySelector('#status');
@@ -151,16 +182,38 @@ const hint=document.querySelector('#hint'), link=document.querySelector('#link')
 const pads=[...document.querySelectorAll('[data-bit]')], touches=new Map();
 const modes=[...document.querySelectorAll('nav button')], axes=[...document.querySelectorAll('section')];
 const stick=document.querySelector('#stick'), thumb=document.querySelector('#thumb');
-const directions=[1,9,8,10,2,6,4,5];
-let mode='buttons';
+const directions=[1,9,10,2,6,5];
+let mode='buttons', profile=2;
+const settings=document.querySelector('#settings'), dialog=document.querySelector('#radio');
+const profiles=[...document.querySelectorAll('#profiles button')], stats=document.querySelector('#stats');
+const names=['Standard','Keep Alive','Dual Band','Combined'];
+settings.onclick=()=>{if(!armed)dialog.showModal()};
+document.querySelector('#close').onclick=()=>dialog.close();
+profiles.forEach((button,i)=>button.onclick=()=>{
+ if(armed)return;
+ profile=i;
+ profiles.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ document.querySelector('#band').textContent=i>=2?'2446 / 2426 MHz':'2446.1 MHz';
+ if(online && !power.disabled)hint.textContent=names[i]+' · Tap Play to enable controls';
+});
+async function counters(){
+ try{
+  if(!document.hidden && online && (armed || dialog.open)){
+   const {high,low,errors}=await (await fetch('/stats',{cache:'no-store'})).json();
+   stats.textContent=names[profile]+' · TX '+high+' / '+low+' · ERR '+errors;
+   document.querySelector('#details').textContent='Since boot: '+high+' high, '+low+' low, '+errors+' driver errors. TX counts completed bursts, not car responses.';
+  }
+ }catch{stats.textContent=names[profile]+' · TX unavailable'}
+ finally{setTimeout(counters,650)}
+}
 function svg(parent,name,attrs){
  const el=document.createElementNS('http://www.w3.org/2000/svg',name);
  for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
  parent.append(el);return el;
 }
 const arrows=directions.map((bit,i)=>svg(document.querySelector('#arrows'),'path',{
- d:'M-8 -83L0 -91L8 -83',transform:'rotate('+i*45+')',fill:'none',stroke:'currentColor',
- 'stroke-width':i%2?3:5,'stroke-linecap':'round','stroke-linejoin':'round'
+ d:'M-8 -83L0 -91L8 -83',transform:'rotate('+i*60+')',fill:'none',stroke:'currentColor',
+ 'stroke-width':i%3?4:5,'stroke-linecap':'round','stroke-linejoin':'round'
 }));
 // Project tread bars on the visible half of each tyre. Steering is independent
 // of wheel rotation; the inner front wheel takes a slightly tighter angle.
@@ -219,12 +272,14 @@ function mask(){
 function render(text){
  document.body.classList.toggle('armed',armed);
  document.body.classList.toggle('online',online);
+ settings.disabled=armed;
+ stats.hidden=!armed;
  power.disabled=!online;
- power.textContent=armed?'STOP':'Enable controls';
+ power.setAttribute('aria-label',armed?'Stop and disable controls':'Enable controls');
  link.textContent=online?'USB connected':'Disconnected';
  if(state.textContent!==text)state.textContent=text;
- const tips={buttons:'Hold the arrows with two fingers',sliders:'Steer on the left, drive on the right. Center for neutral.',single:'Use one finger. Center the stick for neutral.'};
- hint.textContent=!online?'Check the USB-C connection':armed?tips[mode]:'Enable controls to drive';
+ const tips={buttons:'Hold the arrows with two fingers',sliders:'Steer on the left, drive on the right. Center for neutral.',single:'Center or slide horizontally for neutral.'};
+ hint.textContent=!online?'Check the USB-C connection':armed?tips[mode]:names[profile]+' · Tap Play to enable controls';
  const value=ready?mask():0;
  indicate(value);
  stick.disabled=!ready;
@@ -289,7 +344,8 @@ function connect(){
 power.onclick=()=>{
  if(armed){stop();return}
  if(pending || !online)return;
- armed=true;render('Starting…');send('ARM');
+ stats.textContent=names[profile]+' · TX ...';
+ armed=true;render('Starting…');send('ARM '+profile);
 };
 function selectMode(id){
  if(!modes.some(b=>b.id===id))return;
@@ -324,10 +380,11 @@ function move(e){
  let value=0;
  if(zone===stick){
   const r=Math.hypot(x,y);
-  if(r>1.12){release(e);return}
-  if(r>.24){
-   const index=Math.round(Math.atan2(x,-y)*4/Math.PI);
-   value=directions[(index+8)%8];
+  // Keep pointer capture outside the rim. Only the visual travel is limited.
+  // A horizontal dead zone separates forward and reverse, even beyond the rim.
+  if(r>.24 && Math.abs(y)>.12*Math.max(1,r)){
+   const index=Math.round(Math.atan2(x,-y)*3/Math.PI);
+   value=directions[(index+6)%6];
   }
   const scale=67/Math.max(1,r);
   thumb.setAttribute('transform','translate('+x*scale+' '+y*scale+')');
@@ -371,6 +428,6 @@ setInterval(()=>{
  if(armed && elapsed>=45)send('GO '+mask());
  if(!armed && elapsed>=1000)send('STATUS');
 },15);
-connect();
+connect();counters();
 </script>
 </html>

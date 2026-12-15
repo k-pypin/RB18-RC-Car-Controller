@@ -1,5 +1,6 @@
 """Read only. Confirm the page and SAFE on the dedicated RB18 USB subnet."""
 import http.client
+import json
 import sys
 from pathlib import Path
 from websockets.sync.client import connect
@@ -19,3 +20,12 @@ with connect(f"ws://{host}/control", origin=f"http://{host}", proxy=None,
     status = ws.recv(timeout=2)
     print("USB WebSocket", status)
     assert status == "SAFE"
+
+conn = http.client.HTTPConnection(host, timeout=4, source_address=local)
+conn.request("GET", "/stats")
+resp = conn.getresponse()
+counts = json.loads(resp.read())
+conn.close()
+print("Radio counters", counts)
+assert resp.status == 200 and set(counts) == {"high", "low", "errors"}
+assert all(isinstance(n, int) and n >= 0 for n in counts.values())

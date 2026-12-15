@@ -12,9 +12,14 @@ class Remote {
     int64_t next = 0;
     unsigned motion = 0;
     unsigned neutrals = 0;
+    bool idle_pending = false;
+    unsigned profile = 0;
+    Band upcoming = Band::high;
+    bool dual() const { return profile & 2; }
+    bool keep_alive() const { return owner >= 0 && (profile & 1); }
     void release_keys() {
         if (motion) {
-            neutrals = 3;
+            neutrals = dual() ? 6 : 3;
             motion = 0;
             next = 0;
         }
@@ -49,7 +54,16 @@ public:
             return "SAFE";
         }
         if (owner >= 0 && owner != fd) return "BUSY";
-        if (cmd == "ARM" && owner < 0) {
+        const bool selected = cmd.size() == 5 && cmd.substr(0,4) == "ARM " &&
+                              cmd[4] >= '0' && cmd[4] <= '3';
+        if ((cmd == "ARM" || selected) && owner < 0) {
+            const unsigned requested = selected ? unsigned(cmd[4]-'0') : 0;
+            if (neutrals && profile != requested) return "SAFE";
+            profile = requested;
+            if (!neutrals) {
+                upcoming = Band::high;
+                next = 0;
+            }
             owner = fd;
             deadline = now + Control::timeout_us;
         } else if (cmd != "STATUS") {
@@ -69,16 +83,19 @@ public:
         if (owner < 0) return "SAFE";
         return !ready ? "WAIT" : motion ? "DRIVE" : "READY";
     }
-    int due(int64_t now, bool connected) {
+    int due(int64_t now, bool connected, Band* band = nullptr) {
         tick(now, connected);
-        if (!ready || failed || now < next || (!motion && !neutrals)) return -1;
+        if (!ready || failed || now < next || (!motion && !neutrals && !keep_alive())) return -1;
+        if (band) *band = upcoming;
+        upcoming = dual() && upcoming == Band::high ? Band::low : Band::high;
         next = now + Control::period_us;
+        idle_pending = !motion && !neutrals;
         if (neutrals) --neutrals;
         return int(motion);
     }
     bool current(int value, int64_t now, bool connected) {
         tick(now, connected);
-        return !failed && int(motion) == value;
+        return !failed && int(motion) == value && (!idle_pending || keep_alive());
     }
 };
 } // namespace rastar
