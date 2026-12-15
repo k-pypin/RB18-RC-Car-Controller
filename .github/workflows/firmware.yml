@@ -3,6 +3,7 @@ name: Firmware
 on:
   push:
     branches: [main]
+    tags: ['**']
   pull_request:
   workflow_dispatch:
 
@@ -73,3 +74,57 @@ jobs:
           path: package/
           if-no-files-found: error
           retention-days: 30
+
+  bundles:
+    needs: [tests, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rb18-esp32s3-*
+          path: builds
+      - name: Verify both flash packages and create release ZIPs
+        shell: bash
+        run: |
+          mkdir assets
+          for variant in phone serial; do
+            name="rb18-esp32s3-$variant"
+            (
+              cd "builds/$name"
+              sha256sum --strict --check SHA256SUMS
+              zip -q -r "$GITHUB_WORKSPACE/assets/$name.zip" .
+            )
+          done
+          cd assets
+          sha256sum rb18-esp32s3-{phone,serial}.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: assets/
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: bundles
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: assets
+      - name: Publish both firmware packages to GitHub Releases
+        working-directory: assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum --strict --check SHA256SUMS
+          gh release create --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "RB18 ESP32-S3 $TAG" --generate-notes \
+            --notes "Choose the phone ZIP for iPhone over USB-C or the serial ZIP for computer control. Each contains the full flash layout. See the README for flashing instructions." \
+            -- "$TAG" rb18-esp32s3-phone.zip rb18-esp32s3-serial.zip SHA256SUMS

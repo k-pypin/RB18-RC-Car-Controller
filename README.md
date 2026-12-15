@@ -20,6 +20,8 @@ Control a **Rastar Red Bull RB18** with an **ESP32-S3** and its built-in 2.4 GHz
 
 ## Download a firmware build
 
+For a tagged version, open [GitHub Releases](https://github.com/k-pypin/RB18-RC-Car-Controller/releases) and download the phone or serial ZIP under **Assets**. The separate `SHA256SUMS` file covers both ZIPs. To verify a single download on Linux, place it next to that file and run `sha256sum --check --ignore-missing SHA256SUMS`.
+
 Open [Firmware runs](https://github.com/k-pypin/RB18-RC-Car-Controller/actions/workflows/firmware.yml), sign in to GitHub and select a successful **main** run. Download the appropriate ZIP from **Artifacts**.
 
 | Artifact | Application | Use |
@@ -33,7 +35,18 @@ Each ZIP includes the bootloader, partition table, application, `flash_args` and
 python -m esptool --chip esp32s3 -p COM3 write_flash "@flash_args"
 ```
 
-The [workflow](.github/workflows/firmware.yml) runs on pushes to main, pull requests and manual dispatch. It checks decoded captures, generated waveforms and controller behavior on a host computer. Both firmware builds use ESP-IDF v5.3.5. Artifacts are retained for 30 days. Hardware and on-air tests are separate.
+The [workflow](.github/workflows/firmware.yml) runs on pushes to main, tag pushes, pull requests and manual dispatch. It checks decoded captures, generated waveforms and controller behavior on a host computer. Both firmware builds use ESP-IDF v5.3.5. Individual build artifacts are retained for 30 days. Hardware and on-air tests are separate.
+
+### Publish a release
+
+Push a new tag on a commit containing the release workflow. Every new tag triggers publication, regardless of its name. For example, replace `v1.0.0` with your chosen version and run the following on the desired commit.
+
+```sh
+git tag -a v1.0.0 -m "RB18 firmware v1.0.0"
+git push origin refs/tags/v1.0.0
+```
+
+After tests, both builds and package verification pass, GitHub Actions publishes both ZIPs and their checksums with generated release notes. Branch pushes, pull requests and manual runs validate the bundles without publishing. Use a new tag for each version. Existing releases are never overwritten.
 
 ## Build and flash the iPhone firmware
 
