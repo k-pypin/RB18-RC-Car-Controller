@@ -1,5 +1,7 @@
 # RB18 RC Car Controller
 
+[![Firmware](https://github.com/k-pypin/RB18-RC-Car-Controller/actions/workflows/firmware.yml/badge.svg?branch=main)](https://github.com/k-pypin/RB18-RC-Car-Controller/actions/workflows/firmware.yml)
+
 Control a **Rastar Red Bull RB18** with an **ESP32-S3** and its built-in 2.4 GHz radio. The ESP32 reproduces the RF2517A remote's GFSK signal. Connect a USB-C iPhone directly to the ESP32 and open the controller in Safari. The board serves the interface over USB Ethernet without an app, internet connection, or computer during use.
 
 ## What works
@@ -15,6 +17,23 @@ Control a **Rastar Red Bull RB18** with an **ESP32-S3** and its built-in 2.4 GHz
 - Rastar Red Bull RB18 with the RF2517A remote protocol, plus a USB-C iPhone and a data-capable USB cable for the web controller.
 - ESP-IDF **v5.3.5**, including its ESP32-S3 toolchain and Python environment. The firmware uses C++20 for framing, modulation, and control, with C for the low-level RF and USB networking adapters.
 - Initial build of the phone firmware downloads the versions in [phone/dependencies.lock](phone/dependencies.lock), including esp_tinyusb 2.4.0. Python client and test dependencies are in [tools/requirements.txt](tools/requirements.txt).
+
+## Download a firmware build
+
+Open [Firmware runs](https://github.com/k-pypin/RB18-RC-Car-Controller/actions/workflows/firmware.yml), sign in to GitHub and select a successful **main** run. Download the appropriate ZIP from **Artifacts**.
+
+| Artifact | Application | Use |
+|---|---|---|
+| `rb18-esp32s3-phone` | `rb18_usb.bin` | iPhone over USB-C, with Dual Band selected by default |
+| `rb18-esp32s3-serial` | `rastar.bin` | Computer over USB serial, with capture-derived timing |
+
+Each ZIP includes the bootloader, partition table, application, `flash_args` and `SHA256SUMS`. Extract the entire archive and preserve its directory structure. On Linux, run `sha256sum -c SHA256SUMS` in the extracted folder. For a full flash on the tested 4 MB ESP32-S3, back up the board first, then run the following from that folder in an ESP-IDF v5.3.5 environment. Replace COM3 with your port.
+
+```sh
+python -m esptool --chip esp32s3 -p COM3 write_flash "@flash_args"
+```
+
+The [workflow](.github/workflows/firmware.yml) runs on pushes to main, pull requests and manual dispatch. It checks decoded captures, generated waveforms and controller behavior on a host computer. Both firmware builds use ESP-IDF v5.3.5. Artifacts are retained for 30 days. Hardware and on-air tests are separate.
 
 ## Build and flash the iPhone firmware
 
