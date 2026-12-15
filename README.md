@@ -30,7 +30,7 @@ Open [Firmware runs](https://github.com/k-pypin/RB18-RC-Car-Controller/actions/w
 
 | Artifact | Application | Use |
 |---|---|---|
-| `rb18-esp32s3-phone` | `rb18_usb.bin` | iPhone over USB-C, with Dual Band selected by default |
+| `rb18-esp32s3-phone` | `rb18_usb.bin` | iPhone over USB-C, with Combined selected by default |
 | `rb18-esp32s3-serial` | `rastar.bin` | Computer over USB serial, with capture-derived timing |
 
 Each ZIP includes the bootloader, partition table, application, `flash_args` and `SHA256SUMS`. Extract the entire archive and preserve its directory structure. On Linux, run `sha256sum -c SHA256SUMS` in the extracted folder. For a full flash on the tested 4 MB ESP32-S3, back up the board first, then run the following from that folder in an ESP-IDF v5.3.5 environment. Replace COM3 with your port.
@@ -43,11 +43,11 @@ The [workflow](.github/workflows/firmware.yml) runs on pushes to main, tag pushe
 
 ### Publish a release
 
-Push a new tag on a commit containing the release workflow. Every new tag triggers publication, regardless of its name. For example, replace `v1.0.0` with your chosen version and run the following on the desired commit.
+Push a new tag on a commit containing the release workflow. Every new tag triggers publication, regardless of its name. For example, replace `v1.0.1` with your chosen version and run the following on the desired commit.
 
 ```sh
-git tag -a v1.0.0 -m "RB18 firmware v1.0.0"
-git push origin refs/tags/v1.0.0
+git tag -a v1.0.1 -m "RB18 firmware v1.0.1"
+git push origin refs/tags/v1.0.1
 ```
 
 After tests, both builds and package verification pass, GitHub Actions publishes both ZIPs and their checksums with generated release notes. Branch pushes, pull requests and manual runs validate the bundles without publishing. Use a new tag for each version. Existing releases are never overwritten.
@@ -73,12 +73,12 @@ On Windows, [tools/idf.cmd](tools/idf.cmd) is an optional wrapper for an ESP-IDF
 
 1. Unplug the board from the computer. Connect it to the unlocked iPhone with a USB-C data cable.
 2. Open [http://192.168.18.1/](http://192.168.18.1/) in Safari. The board serves the page and assigns an address in `192.168.18.0/24` via DHCP. It advertises no internet gateway. The initial WebSocket status should be `SAFE`.
-3. Lift the car's wheels for the first drive test. Tap **Play** (top right) and wait for **Neutral**. Select **Buttons**, **Sliders**, or **Stick**. Center or release the controls for neutral. Stick supports forward and reverse, each with left, straight or right steering. Drag past the rim to keep driving. Release, center the stick or move into the horizontal neutral zone to stop. Buttons and Sliders also support steering without throttle. Switching modes clears the current input. The radio only starts preparing after arming.
+3. Lift the car's wheels for the first drive test. The default **Combined** profile transmits neutral frames on both channels while armed and idle. Tap **Play** (top right) and wait for **Neutral**. Select **Buttons**, **Sliders**, or **Stick**. Center or release the controls for neutral. Stick supports forward and reverse, each with left, straight or right steering. Drag past the rim to keep driving. Release, center the stick or move into the horizontal neutral zone to stop. Buttons and Sliders also support steering without throttle. Switching modes clears the current input. The radio only starts preparing after arming.
 4. Tap the red **Stop** button at the top right before unplugging. A disconnected or unpowered ESP32 cannot deliver further commands.
 
-**Cold start:** The tested car started without the original remote in Dual Band when Standard failed. This does not establish a dedicated pairing handshake or identify which channel the car listened to at startup.
+**Profile selection:** Combined gave the most responsive stops in manual testing after reverse. **Cold start:** The tested car started without the original remote in Dual Band when Standard failed. This does not establish a dedicated pairing handshake or identify which channel the car listened to at startup.
 
-The web interface uses HTTP and WebSocket through the USB cable. The iPhone does not share the ESP32's RF path. The web interface defaults to Dual Band with the capture-derived timing profile. The controls select discrete directions and combinations without proportional speed. If the page fails to load, look for the USB Ethernet interface in iPhone settings and check the data cable. For manual IPv4 configuration, use `192.168.18.2` with mask `255.255.255.0` and leave the gateway and DNS blank.
+The web interface uses HTTP and WebSocket through the USB cable. The iPhone does not share the ESP32's RF path. The web interface defaults to Combined with the capture-derived timing profile. The controls select discrete directions and combinations without proportional speed. If the page fails to load, look for the USB Ethernet interface in iPhone settings and check the data cable. For manual IPv4 configuration, use `192.168.18.2` with mask `255.255.255.0` and leave the gateway and DNS blank.
 
 ## USB Serial firmware and desktop client
 
@@ -97,7 +97,7 @@ The Serial line protocol uses LF or CRLF at 115200 8N1. `STATUS` reads state, `A
 
 ## Experimental phone profiles
 
-Open the gear menu while stopped. Reloading the page restores Dual Band. Play enables the selected profile. **Keep Alive and Combined start transmitting neutral frames as soon as the radio is ready**, even before the first touch.
+Open the gear menu while stopped. Reloading the page restores Combined. Play enables the selected profile. **Keep Alive and Combined start transmitting neutral frames as soon as the radio is ready**, even before the first touch.
 
 | ID | Profile | Channels (MHz) | While idle and armed |
 |---|---|---|---|
@@ -106,7 +106,7 @@ Open the gear menu while stopped. Reloading the page restores Dual Band. Play en
 | 2 | Dual Band | Alternate 2446.1 and 2426.1 | Silent after release frames |
 | 3 | Combined | Alternate 2446.1 and 2426.1 | Repeat neutral |
 
-The scheduler targets 20 ms between successive bursts (about 40 ms per channel when alternating). Release schedules immediate neutral. Stop, USB loss or lease expiry ends periodic transmission after any remaining release frames. Keep the board powered during stopping. Neither the channel switching time nor a pairing handshake has been verified on air.
+The scheduler targets 20 ms between steady repeats (about 40 ms per channel when alternating). New movement commands can preempt the repeat timer after a 6 ms minimum gap. Release schedules immediate neutral. On input changes, dual-channel profiles target the other channel 6 ms after the first frame. These are scheduling targets, not measured wheel response times. Stop acts on press. Stop, USB loss or lease expiry ends periodic transmission after any remaining release frames. Keep the board powered during stopping. Neither the channel switching time nor a pairing handshake has been verified on air.
 
 The footer shows TX high / low and ERR since boot, also available at `GET /stats`. TX counts completed driver calls. ERR counts reported initialization or burst failures. No receiver acknowledgments are available. To investigate missed commands, compare a cold start and repeated short release/repress cycles separately for each profile with the original transmitter off. Record both counters and whether the wheels respond. LED blinking on the original transmitter alone cannot establish pairing.
 

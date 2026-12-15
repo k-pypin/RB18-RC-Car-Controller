@@ -4,6 +4,30 @@
 #include <cstdio>
 using rastar::Remote;
 int main() {
+    {
+        Remote fast;
+        using rastar::Band;
+        Band band;
+        assert(fast.input(1,"ARM 2",0)=="WAIT");
+        fast.initialized(true);
+        assert(fast.input(1,"GO 1",1)=="DRIVE");
+        assert(fast.due(1,true,&band)==1 && band==Band::high);
+        assert(fast.input(1,"GO 1",1000)=="DRIVE");
+        assert(fast.due(6000,true)<0);
+        assert(fast.due(6001,true,&band)==1 && band==Band::low);
+        assert(fast.due(26000,true)<0);
+        assert(fast.due(26001,true,&band)==1 && band==Band::high);
+        assert(fast.input(1,"GO 0",26002)=="READY");
+        assert(fast.due(26002,true,&band)==0 && band==Band::low);
+        assert(fast.due(32002,true,&band)==0 && band==Band::high);
+        assert(fast.input(1,"GO 5",33000)=="DRIVE");
+        assert(fast.due(38001,true)<0);
+        assert(fast.due(38002,true,&band)==5 && band==Band::low);
+        assert(fast.input(1,"STOP",38003)=="SAFE");
+        assert(fast.due(38003,true,&band)==0 && band==Band::high);
+        assert(fast.due(44003,true,&band)==0 && band==Band::low);
+        assert(fast.due(44004,true)<0);
+    }
     for (int i=0; i<4; ++i) {
         Remote test;
         const char* commands[] = {"ARM 0","ARM 1","ARM 2","ARM 3"};

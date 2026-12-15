@@ -10,6 +10,9 @@ class Remote {
     bool failed = false;
     int64_t deadline = 0;
     int64_t next = 0;
+    int64_t earliest_drive = 0;
+    static constexpr int64_t change_gap_us = 6000;
+    bool changed = false;
     unsigned motion = 0;
     unsigned neutrals = 0;
     bool idle_pending = false;
@@ -21,6 +24,7 @@ class Remote {
         if (motion) {
             neutrals = dual() ? 6 : 3;
             motion = 0;
+            changed = true;
             next = 0;
         }
     }
@@ -75,7 +79,10 @@ public:
             }
             deadline = now + Control::timeout_us;
             if (mask == 0) release_keys();
-            else {
+            else if (mask != motion) {
+                // A new input preempts the repeat timer. Bound rapid steering changes.
+                next = earliest_drive;
+                changed = true;
                 motion = mask;
                 neutrals = 0;
             }
@@ -88,7 +95,10 @@ public:
         if (!ready || failed || now < next || (!motion && !neutrals && !keep_alive())) return -1;
         if (band) *band = upcoming;
         upcoming = dual() && upcoming == Band::high ? Band::low : Band::high;
-        next = now + Control::period_us;
+        // Send the other channel promptly on transitions, then resume normal cadence.
+        next = now + (dual() && changed ? change_gap_us : Control::period_us);
+        earliest_drive = now + change_gap_us;
+        changed = false;
         idle_pending = !motion && !neutrals;
         if (neutrals) --neutrals;
         return int(motion);

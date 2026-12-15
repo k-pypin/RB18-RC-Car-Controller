@@ -6,6 +6,7 @@
 #include "radio.h"
 #include "esp_http_server.h"
 #include "esp_timer.h"
+#include "lwip/sockets.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -46,6 +47,9 @@ esp_err_t socket_command(httpd_req_t *req) {
         char origin[48]{};
         if (httpd_req_get_hdr_value_str(req, "Origin", origin, sizeof origin) != ESP_OK ||
             std::strcmp(origin, "http://192.168.18.1") != 0)
+            return ESP_FAIL;
+        const int no_delay = 1;
+        if (setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &no_delay, sizeof(no_delay)) != 0)
             return ESP_FAIL;
         req->sess_ctx = reinterpret_cast<void *>(intptr_t(fd + 1));
         req->free_ctx = closed;

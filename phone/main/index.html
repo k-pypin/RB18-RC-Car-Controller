@@ -169,8 +169,8 @@ dialog p{color:#bac6d6;font-size:13px;margin:10px 0}
 <div id="profiles">
 <button aria-pressed="false">Standard<span>2446.1 MHz</span></button>
 <button aria-pressed="false">Keep Alive<span>2446.1 MHz + idle</span></button>
-<button aria-pressed="true">Dual Band<span>2446.1 / 2426.1 MHz</span></button>
-<button aria-pressed="false">Combined<span>Both channels + idle</span></button>
+<button aria-pressed="false">Dual Band<span>2446.1 / 2426.1 MHz</span></button>
+<button aria-pressed="true">Combined<span>Both channels + idle</span></button>
 </div>
 <p>Idle sends neutral frames while enabled. Stop ends transmission after any pending neutral frames.</p>
 <p id="details">Reading counters...</p>
@@ -183,7 +183,7 @@ const pads=[...document.querySelectorAll('[data-bit]')], touches=new Map();
 const modes=[...document.querySelectorAll('nav button')], axes=[...document.querySelectorAll('section')];
 const stick=document.querySelector('#stick'), thumb=document.querySelector('#thumb');
 const directions=[1,9,10,2,6,5];
-let mode='buttons', profile=2;
+let mode='buttons', profile=3;
 const settings=document.querySelector('#settings'), dialog=document.querySelector('#radio');
 const profiles=[...document.querySelectorAll('#profiles button')], stats=document.querySelector('#stats');
 const names=['Standard','Keep Alive','Dual Band','Combined'];
@@ -300,7 +300,9 @@ function reset(text){
  clearInputs(); armed=ready=false; previous='';
  render(text);
 }
+let neutralQueued=false;
 function shutdown(){
+ neutralQueued=false;
  if(armed && ws?.readyState===1) ws.send('STOP');
  if(ws){ws.onclose=ws.onmessage=ws.onopen=null; ws.close()}
  pending=''; online=false; reset('Disconnected');
@@ -320,8 +322,14 @@ function stop(){
 }
 function refresh(){
  if(!ready)return;
- render(labels[mask()]);
- if(previous!=='GO '+mask()) send('GO '+mask());
+ const value=mask(), cmd='GO '+value;
+ // One extra in-flight neutral is allowed. Never queue stale movement commands.
+ const throttleReleased=!(value&3) && (Number(pending.slice(3))&3);
+ if((!value || throttleReleased) && pending.startsWith('GO ') && pending!=='GO 0' && !neutralQueued && ws?.readyState===1){
+  neutralQueued=true;
+  ws.send('GO 0');
+ }else if(previous!==cmd) send(cmd);
+ render(labels[value]);
 }
 function connect(){
  if(document.hidden)return;
@@ -329,7 +337,11 @@ function connect(){
  ws.onopen=()=>send('STATUS');
  ws.onclose=shutdown;
  ws.onmessage=({data})=>{
-  const cmd=pending; pending=''; previous=cmd; online=true;
+  const cmd=pending;
+  // WebSocket replies are ordered. Keep the original timeout until neutral is acknowledged.
+  pending=neutralQueued?'GO 0':'';
+  neutralQueued=false;
+  previous=cmd; online=true;
   if(data==='FAULT'||data==='BUSY'){
    reset(data==='FAULT'?'Radio error':'Controller in use'); power.disabled=true;
    hint.textContent=data==='FAULT'?'Reconnect the board':'Close the other controller tab'; return;
@@ -341,7 +353,16 @@ function connect(){
   else refresh();
  };
 }
+let stoppedOnPress=false;
+power.onpointerdown=e=>{
+ if(e.button!==0)return;
+ stoppedOnPress=armed;
+ if(armed)stop();
+};
+power.onkeydown=()=>{stoppedOnPress=false};
 power.onclick=()=>{
+ // A tap that stopped the car must not re-arm it on release.
+ if(stoppedOnPress){stoppedOnPress=false;return}
  if(armed){stop();return}
  if(pending || !online)return;
  stats.textContent=names[profile]+' · TX ...';
