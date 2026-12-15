@@ -1,114 +1,148 @@
 # RB18 RC Car Controller
 
-[![Firmware](https://github.com/k-pypin/RB18-RC-Car-Controller/actions/workflows/firmware.yml/badge.svg?branch=main)](https://github.com/k-pypin/RB18-RC-Car-Controller/actions/workflows/firmware.yml)
+[![Firmware](https://github.com/k-pypin/RB18-RC-Car-Controller/actions/workflows/firmware.yml/badge.svg?branch=main)](https://github.com/k-pypin/RB18-RC-Car-Controller/actions/workflows/firmware.yml) [![Release](https://img.shields.io/github/v/release/k-pypin/RB18-RC-Car-Controller?label=firmware)](https://github.com/k-pypin/RB18-RC-Car-Controller/releases/latest)
 
-Control a **Rastar Red Bull RB18** with an **ESP32-S3** and its built-in 2.4 GHz radio. The ESP32 reproduces the RF2517A remote's GFSK signal. Connect a USB-C iPhone directly to the ESP32 and open the controller in Safari. The board serves the interface over USB Ethernet without an app, internet connection, or computer during use.
+Drive a **Rastar Red Bull RB18** from an iPhone or a computer using the **ESP32-S3** as the radio transmitter. The board reproduces the original RF2517A remote's 2.4 GHz signal with its built-in radio. No external radio module or modifications to the car are required.
 
-## What works
+[Download phone firmware](https://github.com/k-pypin/RB18-RC-Car-Controller/releases/latest/download/rb18-esp32s3-phone.zip) &middot; [Download serial firmware](https://github.com/k-pypin/RB18-RC-Car-Controller/releases/latest/download/rb18-esp32s3-serial.zip) &middot; [Flash the board](#flash-the-board) &middot; [Radio implementation](#radio-implementation)
 
-- The USB-C iPhone controller was confirmed on the physical car. The Serial firmware with capture-derived timing was also verified with a short forward test at 2446.1 MHz.
-- The current web interface offers **Buttons**, **Sliders**, and a **six-way Stick**. Steering and rolling tyres animate from control input.
-- The firmware stops movement commands on release, explicit stop, or connection loss. After movement, it schedules three neutral frames per selected channel if the board still has power. The 200 ms command timeout was tested in software. Physical stopping on link loss and standalone operation on 2426.1 MHz remain unverified.
-- The car provides no telemetry. Wheel animation follows commands and does not measure physical motion.
+![Landscape controller with Forward and Right held together and the front wheels turned right](docs/screenshots/buttons.png)
 
-## Android compatibility
+The phone connects to the board over **USB-C**. Safari loads the controller directly from the ESP32-S3. Once the board is flashed, you can drive without an app, Wi-Fi, internet access or a computer.
 
-**The controller has not been tested on Android.** The same phone firmware may work on Android devices that support USB host mode (OTG) and recognize the ESP32-S3 as a CDC-NCM USB Ethernet adapter. To check, connect the board with a USB data cable and open [http://192.168.18.1/](http://192.168.18.1/) in Chrome. Look for **USB connected** before enabling the controls.
+## Choose a controller
 
-## Hardware and software
-
-- ESP32-S3 board with native USB data connected to the chip, at least 4 MB flash, and access to BOOT and RESET/EN. Tested on an ESP32-S3 revision v0.2 with 4 MB flash and 2 MB PSRAM. This project does not use PSRAM.
-- Rastar Red Bull RB18 with the RF2517A remote protocol, plus a USB-C iPhone and a data-capable USB cable for the web controller.
-- ESP-IDF **v5.3.5**, including its ESP32-S3 toolchain and Python environment. The firmware uses C++20 for framing, modulation, and control, with C for the low-level RF and USB networking adapters.
-- Initial build of the phone firmware downloads the versions in [phone/dependencies.lock](phone/dependencies.lock), including esp_tinyusb 2.4.0. Python client and test dependencies are in [tools/requirements.txt](tools/requirements.txt).
-
-## Download a firmware build
-
-For a tagged version, open [GitHub Releases](https://github.com/k-pypin/RB18-RC-Car-Controller/releases) and download the phone or serial ZIP under **Assets**. The separate `SHA256SUMS` file covers both ZIPs. To verify a single download on Linux, place it next to that file and run `sha256sum --check --ignore-missing SHA256SUMS`.
-
-Open [Firmware runs](https://github.com/k-pypin/RB18-RC-Car-Controller/actions/workflows/firmware.yml), sign in to GitHub and select a successful **main** run. Download the appropriate ZIP from **Artifacts**.
-
-| Artifact | Application | Use |
+| | Phone | USB Serial |
 |---|---|---|
-| `rb18-esp32s3-phone` | `rb18_usb.bin` | iPhone over USB-C, with Combined selected by default |
-| `rb18-esp32s3-serial` | `rastar.bin` | Computer over USB serial, with capture-derived timing |
+| Device | USB-C iPhone with Safari | Computer with Python and Tkinter |
+| Controls | Buttons, Sliders or six-way Stick | WASD or arrow keys |
+| Radio | Four profiles, **Combined** by default | One channel at a time, 2446.1 MHz by default |
+| Application | `rb18_usb.bin` | `rastar.bin` |
+| Start here | [Drive from iPhone](#drive-from-iphone) | [Drive from a computer](#drive-from-a-computer) |
 
-Each ZIP includes the bootloader, partition table, application, `flash_args` and `SHA256SUMS`. Extract the entire archive and preserve its directory structure. On Linux, run `sha256sum -c SHA256SUMS` in the extracted folder. For a full flash on the tested 4 MB ESP32-S3, back up the board first, then run the following from that folder in an ESP-IDF v5.3.5 environment. Replace COM3 with your port.
+Both variants use the ESP32-S3's native USB port. Choose one firmware per board. To switch later, [return to the bootloader](#flash-the-board) and flash the other ZIP.
+
+## Flash the board
+
+You need a Rastar RB18 using the RF2517A protocol, an ESP32-S3 board with at least 4 MB of flash and a **USB data cable**. Use the port wired directly to the chip, often labeled **USB** or **OTG**. The tested board was an ESP32-S3 revision v0.2 with 4 MB flash and 2 MB PSRAM. The firmware does not require PSRAM.
+
+1. Download the [latest release](https://github.com/k-pypin/RB18-RC-Car-Controller/releases/latest). Under **Assets**, choose `rb18-esp32s3-phone.zip` or `rb18-esp32s3-serial.zip`. Extract the ZIP with its directory structure intact.
+2. Connect the board to the computer. Hold **BOOT**, press and release **RESET/EN**, then release **BOOT**. If there is no reset button, hold **BOOT** while plugging in the board.
+3. Open a terminal in the extracted folder with **ESP-IDF v5.3.5** activated. Replace `COM3` with the detected port, such as `/dev/ttyACM0` on Linux. Save a backup of the existing firmware before overwriting it.
+4. Run the following command. When writing finishes, reconnect the board with **BOOT** released if it stays in the bootloader.
 
 ```sh
 python -m esptool --chip esp32s3 -p COM3 write_flash "@flash_args"
 ```
 
-The [workflow](.github/workflows/firmware.yml) runs on pushes to main, tag pushes, pull requests and manual dispatch. It checks decoded captures, generated waveforms and controller behavior on a host computer. Both firmware builds use ESP-IDF v5.3.5. Individual build artifacts are retained for 30 days. Hardware and on-air tests are separate.
+The ZIP includes the bootloader, partition table, application and `flash_args`. The phone firmware switches the USB port to Ethernet after startup, so **the COM port disappears**. Repeat step 2 to bring it back. See [ESP32-S3 boot mode selection](https://docs.espressif.com/projects/esptool/en/release-v4/esp32s3/advanced-topics/boot-mode-selection.html).
 
-### Publish a release
+<details>
+<summary>Verify a download on Linux</summary>
 
-Push a new tag on a commit containing the release workflow. Every new tag triggers publication, regardless of its name. For example, replace `v1.0.1` with your chosen version and run the following on the desired commit.
+Download the release's separate `SHA256SUMS` file next to the ZIP. Run `sha256sum --check --ignore-missing SHA256SUMS` before extracting. Then open the extracted directory and run `sha256sum -c SHA256SUMS` to check the individual files against the manifest inside the ZIP.
 
-```sh
-git tag -a v1.0.1 -m "RB18 firmware v1.0.1"
-git push origin refs/tags/v1.0.1
-```
-
-After tests, both builds and package verification pass, GitHub Actions publishes both ZIPs and their checksums with generated release notes. Branch pushes, pull requests and manual runs validate the bundles without publishing. Use a new tag for each version. Existing releases are never overwritten.
-
-## Build and flash the iPhone firmware
-
-Clone the repository and run these commands from its root in an activated ESP-IDF v5.3.5 environment.
-
-```sh
-git clone https://github.com/k-pypin/RB18-RC-Car-Controller.git
-cd RB18-RC-Car-Controller
-idf.py -C phone build
-idf.py -C phone -p COM3 flash
-```
-
-Replace `COM3` with your device port, for example `/dev/ttyACM0` on Linux. The build produces `phone/build/rb18_usb.bin`. A full flash writes the bootloader, partition table, and application. Save the original flash first if you need to restore its existing contents. On the existing project partition layout, an application-only update can use `idf.py -C phone -p COM3 app-flash`. The application starts at `0x10000`.
-
-Once the phone app boots, the native USB port becomes a CDC-NCM Ethernet interface and the COM port disappears. To flash again, hold BOOT, press and release RESET/EN, then release BOOT. On a board without a reset button, plug it into the computer while holding BOOT. Select the serial port that reappears. After writing, reset or reconnect the board with BOOT released if it stays in the loader. See [ESP32-S3 boot mode selection](https://docs.espressif.com/projects/esptool/en/release-v4/esp32s3/advanced-topics/boot-mode-selection.html).
-
-On Windows, [tools/idf.cmd](tools/idf.cmd) is an optional wrapper for an ESP-IDF checkout under `.sdk/idf` with tools installed under `.sdk/tools`.
+</details>
 
 ## Drive from iPhone
 
-1. Unplug the board from the computer. Connect it to the unlocked iPhone with a USB-C data cable.
-2. Open [http://192.168.18.1/](http://192.168.18.1/) in Safari. The board serves the page and assigns an address in `192.168.18.0/24` via DHCP. It advertises no internet gateway. The initial WebSocket status should be `SAFE`.
-3. Lift the car's wheels for the first drive test. The default **Combined** profile transmits neutral frames on both channels while armed and idle. Tap **Play** (top right) and wait for **Neutral**. Select **Buttons**, **Sliders**, or **Stick**. Center or release the controls for neutral. Stick supports forward and reverse, each with left, straight or right steering. Drag past the rim to keep driving. Release, center the stick or move into the horizontal neutral zone to stop. Buttons and Sliders also support steering without throttle. Switching modes clears the current input. The radio only starts preparing after arming.
-4. Tap the red **Stop** button at the top right before unplugging. A disconnected or unpowered ESP32 cannot deliver further commands.
+1. Connect the flashed board to an unlocked iPhone with a USB-C data cable. Open [http://192.168.18.1/](http://192.168.18.1/) in Safari.
+2. Look for the green USB indicator and **Controls off**. Select a control layout. The gear button opens radio settings while the controller is stopped.
+3. Lift the wheels for the first test. Turn on the car, tap **Play** in the upper right and wait for **Neutral**. The default **Combined** profile starts sending neutral frames on both channels as soon as the radio is ready.
+4. Release the controls to return to neutral. Press the red **Stop** button to disarm before disconnecting the cable. Keep the board powered while it sends the final neutral frames.
 
-**Profile selection:** Combined gave the most responsive stops in manual testing after reverse. **Cold start:** The tested car started without the original remote in Dual Band when Standard failed. This does not establish a dedicated pairing handshake or identify which channel the car listened to at startup.
+| Sliders | Stick | Radio settings |
+|:---:|:---:|:---:|
+| ![Steering left and reversing with two sliders](docs/screenshots/sliders.png) | ![Single stick held forward and right](docs/screenshots/stick.png) | ![Four radio profiles with Combined selected](docs/screenshots/profiles.png) |
 
-The web interface uses HTTP and WebSocket through the USB cable. The iPhone does not share the ESP32's RF path. The web interface defaults to Combined with the capture-derived timing profile. The controls select discrete directions and combinations without proportional speed. If the page fails to load, look for the USB Ethernet interface in iPhone settings and check the data cable. For manual IPv4 configuration, use `192.168.18.2` with mask `255.255.255.0` and leave the gateway and DNS blank.
+*Screenshots from the local browser preview of v1.0.0. The preview simulates the USB connection, so the transmit counters stay at zero.*
 
-## USB Serial firmware and desktop client
+- **Buttons** &mdash; Hold a steering arrow and a throttle arrow together for a turn. You can also steer while stationary.
+- **Sliders** &mdash; Steer with your left thumb and drive with your right. Center either slider to release that axis.
+- **Stick** &mdash; Use one finger for forward or reverse, each with left, straight or right steering. Drag past the rim to keep driving. Release, center the stick or move into the horizontal neutral zone to stop.
 
-The separate Serial project lives at the repository root. This build command selects the timing used in the successful physical drive test.
+Switching layouts clears the current input. The controls use discrete directions and a fixed throttle. The animated wheels show the command you are sending. The car provides no telemetry.
+
+## Radio profiles
+
+Start with **Combined**. In driving tests it gave the most responsive stops after reversing. **Dual Band** also started the tested car without the original remote when Standard failed. The exact startup sequence of the receiver remains unknown.
+
+| ID | Profile | Channels (MHz) | While armed and idle |
+|---|---|---|---|
+| 3 | **Combined** | Alternates 2446.1 and 2426.1 | Repeats neutral |
+| 2 | Dual Band | Alternates 2446.1 and 2426.1 | Silent after release frames |
+| 1 | Keep Alive | 2446.1 | Repeats neutral |
+| 0 | Standard | 2446.1 | Silent after release frames |
+
+Press **Stop** to change profiles. Reloading the page restores Combined. The footer shows **TX** counts for the high and low channels and **ERR** for driver failures since boot. A completed transmission does not confirm reception. The same counters are available at `GET /stats`.
+
+### Stopping and connection loss
+
+Releasing the throttle prioritizes a neutral command even if the browser is waiting for the previous drive reply. Stop acts on press. After movement, the firmware schedules three neutral frames per selected channel. Combined and Keep Alive continue sending neutral while armed.
+
+The board disarms on USB disconnect or when it stops receiving control updates for **200 ms**. This timeout was tested in software. Physical stopping on link loss remains unverified. An unpowered board cannot transmit.
+
+## Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| Safari cannot open the controller | Confirm that you installed the phone ZIP, used a data cable and connected to native USB. Open the exact HTTP address above. |
+| USB Ethernet appears but has no address | The ESP32-S3 serves DHCP on `192.168.18.0/24`. For manual setup use `192.168.18.2` and mask `255.255.255.0`. Leave gateway and DNS blank. |
+| Controller in use | Close other controller tabs and reload the page. Only one connection can drive at a time. |
+| The wheels animate but the car does not respond | Check the car's power, select Combined and check whether both TX counters increase. Record the profile and ERR count when reporting a problem. |
+| No serial port after flashing | The phone firmware presents a CDC-NCM Ethernet adapter. Use the BOOT sequence in [Flash the board](#flash-the-board). |
+
+### Android compatibility
+
+**Android is untested.** The phone firmware may work on devices that support USB host mode (OTG) and recognize CDC-NCM Ethernet adapters. Connect the board with a USB data cable, open [http://192.168.18.1/](http://192.168.18.1/) in Chrome and check for the green USB indicator.
+
+## Drive from a computer
+
+Flash the **Serial** ZIP. From a checkout of this repository, install the Python dependencies and check the disarmed controller over USB.
 
 ```sh
-idf.py -B build-capture -DRASTAR_CAPTURE_TIMING=ON build
-idf.py -B build-capture -DRASTAR_CAPTURE_TIMING=ON -p COM3 flash
 python -m pip install -r tools/requirements.txt
 python tools/drive.py --port COM3 --usb-check
 ```
 
-For keyboard control on the bench, run `python tools/drive.py --port COM3 --band 2446 --enable-rf --keyboard`. Hold WASD or the arrows and press Space or Esc to stop and exit. The default client action queries status only. The `--test` option sends one neutral frame when paired with `--enable-rf`.
+With the wheels raised, start the keyboard controller. The following command enables radio transmission.
 
-The Serial line protocol uses LF or CRLF at 115200 8N1. `STATUS` reads state, `ARM 2446` selects the high band, `GO <mask>` submits a decimal command mask, and `STOP` disarms. Renew GO every 50 ms while driving. The WebSocket protocol accepts `ARM` for Standard or `ARM 0` through `ARM 3` for the profiles below and otherwise uses the same GO masks. A live connection alone does not renew the movement timeout.
+```sh
+python tools/drive.py --port COM3 --band 2446 --enable-rf --keyboard
+```
 
-## Experimental phone profiles
+Hold **WASD** or the arrow keys. Press **Space** or **Esc** to stop and exit. The Serial build was tested on the car with a short forward command at 2446.1 MHz. Standalone operation at 2426.1 MHz remains unverified.
 
-Open the gear menu while stopped. Reloading the page restores Combined. Play enables the selected profile. **Keep Alive and Combined start transmitting neutral frames as soon as the radio is ready**, even before the first touch.
+## Build from source
 
-| ID | Profile | Channels (MHz) | While idle and armed |
-|---|---|---|---|
-| 0 | Standard | 2446.1 | Silent after release frames |
-| 1 | Keep Alive | 2446.1 | Repeat neutral |
-| 2 | Dual Band | Alternate 2446.1 and 2426.1 | Silent after release frames |
-| 3 | Combined | Alternate 2446.1 and 2426.1 | Repeat neutral |
+Use **ESP-IDF v5.3.5** with the ESP32-S3 toolchain. The project uses C++20 for control, framing and modulation, and C for the radio and USB networking adapters. The first phone build downloads the components pinned in [phone/dependencies.lock](phone/dependencies.lock).
 
-The scheduler targets 20 ms between steady repeats (about 40 ms per channel when alternating). New movement commands can preempt the repeat timer after a 6 ms minimum gap. Release schedules immediate neutral. On input changes, dual-channel profiles target the other channel 6 ms after the first frame. These are scheduling targets, not measured wheel response times. Stop acts on press. Stop, USB loss or lease expiry ends periodic transmission after any remaining release frames. Keep the board powered during stopping. Neither the channel switching time nor a pairing handshake has been verified on air.
+```sh
+git clone https://github.com/k-pypin/RB18-RC-Car-Controller.git
+cd RB18-RC-Car-Controller
+```
 
-The footer shows TX high / low and ERR since boot, also available at `GET /stats`. TX counts completed driver calls. ERR counts reported initialization or burst failures. No receiver acknowledgments are available. To investigate missed commands, compare a cold start and repeated short release/repress cycles separately for each profile with the original transmitter off. Record both counters and whether the wheels respond. LED blinking on the original transmitter alone cannot establish pairing.
+**Phone firmware**
+
+```sh
+idf.py -C phone build
+idf.py -C phone -p COM3 flash
+```
+
+**Serial firmware with capture-derived timing**
+
+```sh
+idf.py -B build-capture -DRASTAR_CAPTURE_TIMING=ON build
+idf.py -B build-capture -DRASTAR_CAPTURE_TIMING=ON -p COM3 flash
+```
+
+On the existing phone partition layout, `idf.py -C phone -p COM3 app-flash` updates only the application at `0x10000`. On Windows, [tools/idf.cmd](tools/idf.cmd) is an optional wrapper for an ESP-IDF checkout in `.sdk/idf` with tools installed in `.sdk/tools`.
+
+### Control protocol
+
+Serial accepts LF or CRLF at 115200 8N1. Use `STATUS` to query state, `ARM 2446` to select the high band, `GO <mask>` to request movement and `STOP` to disarm. Renew GO every 50 ms while driving. On the phone, the WebSocket at `/control` accepts `ARM 0` through `ARM 3` using the profile IDs above. Bare `ARM` selects Standard. An open connection alone does not renew the timeout.
+
+The phone scheduler targets 20 ms between steady repeats, about 40 ms per channel when alternating. Movement changes can preempt the repeat timer after a 6 ms minimum gap. Dual-channel profiles target the other channel 6 ms after the first frame of a changed command. These intervals describe software scheduling. Actual wheel response and radio switching time have not been measured.
 
 ## Radio implementation
 
@@ -146,6 +180,24 @@ python tools/measure_tones.py --cross-check decoded.json
 The decoder treats each recorded snapshot independently. It uses frequency discrimination, sync correlation, and Manchester decoding. Eight complete high-band forward packets matched the expected fields with zero Manchester errors. The shorter 40 MS/s snapshots also provide partial frames for protocol checks.
 
 On Windows with MSVC Build Tools and Python dependencies installed, run `tests\host.cmd`. This checks the state machine, command parser, both waveform timing profiles, 18 generated IQ vectors per profile, and the phone controller's timeout and ownership rules. To preview the web interface without hardware, install `aiohttp`, run `python tests/preview.py`, and open [http://127.0.0.1:8178/](http://127.0.0.1:8178/). For a read-only board check over USB Ethernet, use `python tests/usb_status.py 192.168.18.2` from the computer holding that address. The latter also requires the `websockets` package.
+
+## Builds and releases
+
+The [Firmware workflow](.github/workflows/firmware.yml) runs host tests, builds both variants and verifies their ZIPs. To try a development build, sign in to GitHub, open a successful [main run](https://github.com/k-pypin/RB18-RC-Car-Controller/actions/workflows/firmware.yml) and download the phone or serial artifact. These individual builds are retained for 30 days.
+
+<details>
+<summary>Publish a release</summary>
+
+Pushing a new tag triggers publication after the tests, builds and package checks pass. Choose an unused version and tag the desired commit.
+
+```sh
+git tag -a v1.0.1 -m "RB18 firmware v1.0.1"
+git push origin refs/tags/v1.0.1
+```
+
+GitHub Actions publishes both ZIPs with checksums and generated release notes. Branch pushes, pull requests and manual runs validate the packages without publishing. Hardware and on-air tests are separate.
+
+</details>
 
 ## License and references
 
