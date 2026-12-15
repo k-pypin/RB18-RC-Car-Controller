@@ -1,14 +1,44 @@
-# RB18 RC Car Controller
+![RB18 RC Car Controller for ESP32-S3](docs/media/banner.png)
 
-[![Firmware](https://github.com/k-pypin/RB18-RC-Car-Controller/actions/workflows/firmware.yml/badge.svg?branch=main)](https://github.com/k-pypin/RB18-RC-Car-Controller/actions/workflows/firmware.yml) [![Release](https://img.shields.io/github/v/release/k-pypin/RB18-RC-Car-Controller?label=firmware)](https://github.com/k-pypin/RB18-RC-Car-Controller/releases/latest)
+<p align="center">
+  <a href="https://github.com/k-pypin/RB18-RC-Car-Controller/actions/workflows/firmware.yml"><img alt="Firmware build" src="https://github.com/k-pypin/RB18-RC-Car-Controller/actions/workflows/firmware.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/k-pypin/RB18-RC-Car-Controller/releases/latest"><img alt="Latest firmware" src="https://img.shields.io/github/v/release/k-pypin/RB18-RC-Car-Controller?label=release&amp;color=ffcf40"></a>
+  <img alt="ESP32-S3" src="https://img.shields.io/badge/MCU-ESP32--S3-ef494c">
+  <img alt="C++20" src="https://img.shields.io/badge/C%2B%2B-20-46668e">
+  <img alt="ESP-IDF 5.3.5" src="https://img.shields.io/badge/ESP--IDF-5.3.5-46668e">
+  <a href="LICENSE"><img alt="GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0%2B-52617b"></a>
+  <a href="https://github.com/k-pypin/RB18-RC-Car-Controller/releases"><img alt="Release downloads" src="https://img.shields.io/github/downloads/k-pypin/RB18-RC-Car-Controller/total?color=52bc9b"></a>
+</p>
 
-Drive a **Rastar Red Bull RB18** from an iPhone or a computer using the **ESP32-S3** as the radio transmitter. The board reproduces the original RF2517A remote's 2.4 GHz signal with its built-in radio. No external radio module or modifications to the car are required.
+Drive a **Rastar Red Bull RB18** from an iPhone or a computer. The **ESP32-S3** reproduces the original RF2517A remote's signal with its built-in 2.4 GHz radio. The car stays stock and the board needs no external radio module.
 
-[Download phone firmware](https://github.com/k-pypin/RB18-RC-Car-Controller/releases/latest/download/rb18-esp32s3-phone.zip) &middot; [Download serial firmware](https://github.com/k-pypin/RB18-RC-Car-Controller/releases/latest/download/rb18-esp32s3-serial.zip) &middot; [Flash the board](#flash-the-board) &middot; [Radio implementation](#radio-implementation)
+<p align="center">
+  <a href="https://github.com/k-pypin/RB18-RC-Car-Controller/releases/latest/download/rb18-esp32s3-phone.zip"><img width="42%" alt="Download phone firmware ZIP" src="docs/media/phone.png"></a>
+  &nbsp;
+  <a href="https://github.com/k-pypin/RB18-RC-Car-Controller/releases/latest/download/rb18-esp32s3-serial.zip"><img width="42%" alt="Download serial firmware ZIP" src="docs/media/serial.png"></a>
+</p>
 
-![Landscape controller with Forward and Right held together and the front wheels turned right](docs/screenshots/buttons.png)
+<p align="center">
+  <a href="#flash-the-board">Quick start</a> &middot;
+  <a href="#drive-from-iphone">Controls</a> &middot;
+  <a href="#troubleshooting">Troubleshooting</a> &middot;
+  <a href="#developer-guide">Developer guide</a> &middot;
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
-The phone connects to the board over **USB-C**. Safari loads the controller directly from the ESP32-S3. Once the board is flashed, you can drive without an app, Wi-Fi, internet access or a computer.
+![The web controller switches from buttons to sliders and the six-way stick while the wheels turn](docs/media/controller.gif)
+
+*Local preview of the phone controller. [View a still image](docs/screenshots/buttons.png) or [try the interface without hardware](#preview-the-controller).*
+
+## How it works
+
+![The iPhone sends commands over USB-C Ethernet to an ESP32-S3, which transmits 2.4 GHz GFSK frames to the RB18](docs/media/architecture.png)
+
+The board serves the controller at [192.168.18.1](http://192.168.18.1/) over USB Ethernet. Safari sends touch commands through a WebSocket. The ESP32-S3 turns those commands into radio frames for the car. Once the board is flashed, the phone controller works offline without an app or a computer.
+
+- **Three layouts** let you steer with two thumbs or drive with one finger.
+- **Four radio profiles** let you choose one or two channels and whether to repeat neutral frames while idle.
+- **Priority stop** sends neutral on release and disarms the controller if updates stop for 200 ms. The wheels on screen reflect your input. The car does not report its speed or position.
 
 ## Choose a controller
 
@@ -61,7 +91,7 @@ Download the release's separate `SHA256SUMS` file next to the ZIP. Run `sha256su
 - **Sliders** &mdash; Steer with your left thumb and drive with your right. Center either slider to release that axis.
 - **Stick** &mdash; Use one finger for forward or reverse, each with left, straight or right steering. Drag past the rim to keep driving. Release, center the stick or move into the horizontal neutral zone to stop.
 
-Switching layouts clears the current input. The controls use discrete directions and a fixed throttle. The animated wheels show the command you are sending. The car provides no telemetry.
+Switching layouts clears the current input. The controls use discrete directions and a fixed throttle. The animated wheels show the command you are sending.
 
 ## Radio profiles
 
@@ -113,7 +143,23 @@ python tools/drive.py --port COM3 --band 2446 --enable-rf --keyboard
 
 Hold **WASD** or the arrow keys. Press **Space** or **Esc** to stop and exit. The Serial build was tested on the car with a short forward command at 2446.1 MHz. Standalone operation at 2426.1 MHz remains unverified.
 
-## Build from source
+## Developer guide
+
+### Preview the controller
+
+From a checkout of the repository, run the local simulator with Python. It uses a mock WebSocket connection and never accesses USB or the radio.
+
+```sh
+python -m pip install aiohttp
+python tests/preview.py
+```
+
+Open [127.0.0.1:8178](http://127.0.0.1:8178/). Try Play, change the control layout, then press Stop to open the radio settings.
+
+<details>
+<summary><strong>Build from source and use the control protocol</strong></summary>
+
+### Build from source
 
 Use **ESP-IDF v5.3.5** with the ESP32-S3 toolchain. The project uses C++20 for control, framing and modulation, and C for the radio and USB networking adapters. The first phone build downloads the components pinned in [phone/dependencies.lock](phone/dependencies.lock).
 
@@ -144,7 +190,12 @@ Serial accepts LF or CRLF at 115200 8N1. Use `STATUS` to query state, `ARM 2446`
 
 The phone scheduler targets 20 ms between steady repeats, about 40 ms per channel when alternating. Movement changes can preempt the repeat timer after a 6 ms minimum gap. Dual-channel profiles target the other channel 6 ms after the first frame of a changed command. These intervals describe software scheduling. Actual wheel response and radio switching time have not been measured.
 
-## Radio implementation
+</details>
+
+<details>
+<summary><strong>Radio implementation and RF2517A frame format</strong></summary>
+
+### Radio implementation
 
 | Parameter | Value |
 | --- | --- |
@@ -163,7 +214,12 @@ The S3 IQ transmitter path supports 40 and 80 MS/s. A single 16,128-word window 
 
 The PHY tunes to Wi-Fi channel 8 or 4 as a frequency reference. Baseband IQ shifts the center by −900 kHz. Use the tested ESP-IDF version and keep standard Wi-Fi and BLE disabled while the custom transmitter is active. The configured IQ amplitude is 32/511 and the vendor preparation backoff argument is 120. These settings have no calibrated dBm equivalent. The vendored PHY library comes from ESP-IDF, and the tested ESP32-S3 `libphy.a` has SHA-256 `29dcc18a035801bd41486d5d59f3caeb62f8ed153533c488828bffef1abb99fd`.
 
-## Decode and test
+</details>
+
+<details>
+<summary><strong>Decode SigMF captures and run tests</strong></summary>
+
+### Decode and test
 
 ```sh
 python -m pip install -r tools/requirements.txt
@@ -179,14 +235,18 @@ python tools/measure_tones.py --cross-check decoded.json
 
 The decoder treats each recorded snapshot independently. It uses frequency discrimination, sync correlation, and Manchester decoding. Eight complete high-band forward packets matched the expected fields with zero Manchester errors. The shorter 40 MS/s snapshots also provide partial frames for protocol checks.
 
-On Windows with MSVC Build Tools and Python dependencies installed, run `tests\host.cmd`. This checks the state machine, command parser, both waveform timing profiles, 18 generated IQ vectors per profile, and the phone controller's timeout and ownership rules. To preview the web interface without hardware, install `aiohttp`, run `python tests/preview.py`, and open [http://127.0.0.1:8178/](http://127.0.0.1:8178/). For a read-only board check over USB Ethernet, use `python tests/usb_status.py 192.168.18.2` from the computer holding that address. The latter also requires the `websockets` package.
+On Windows with MSVC Build Tools and Python dependencies installed, run `tests\host.cmd`. This checks the state machine, command parser, both waveform timing profiles, 18 generated IQ vectors per profile, and the phone controller's timeout and ownership rules. For a read-only board check over USB Ethernet, use `python tests/usb_status.py 192.168.18.2` from the computer holding that address. This check also requires the `websockets` package.
 
-## Builds and releases
+</details>
+
+<details>
+<summary><strong>GitHub Actions and firmware releases</strong></summary>
+
+### Builds and releases
 
 The [Firmware workflow](.github/workflows/firmware.yml) runs host tests, builds both variants and verifies their ZIPs. To try a development build, sign in to GitHub, open a successful [main run](https://github.com/k-pypin/RB18-RC-Car-Controller/actions/workflows/firmware.yml) and download the phone or serial artifact. These individual builds are retained for 30 days.
 
-<details>
-<summary>Publish a release</summary>
+#### Publish a release
 
 Pushing a new tag triggers publication after the tests, builds and package checks pass. Choose an unused version and tag the desired commit.
 
