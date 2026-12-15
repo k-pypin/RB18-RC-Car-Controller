@@ -10,7 +10,14 @@
   <a href="https://github.com/k-pypin/RB18-RC-Car-Controller/releases"><img alt="Release downloads" src="https://img.shields.io/github/downloads/k-pypin/RB18-RC-Car-Controller/total?color=52bc9b"></a>
 </p>
 
-Drive a **Rastar Red Bull RB18** from an iPhone or a computer. The **ESP32-S3** reproduces the original RF2517A remote's signal with its built-in 2.4 GHz radio. The car stays stock and the board needs no external radio module.
+Drive a **Rastar Red Bull RB18** from an iPhone or a computer. The **ESP32-S3** reproduces the original RF2517A remote's signal with its built-in 2.4 GHz radio.
+
+> [!WARNING]
+> **This is an unofficial, independent hobby project.** It has no affiliation with Rastar, Red Bull Racing, Espressif or any other company. No company sponsors or endorses it.
+
+One evening I was bored and spotted a lone ESP32-S3 lying on my desk. That got me wondering. *Could I replace the car's remote with just that board, without adding any extra hardware or opening up the car?*
+
+Turns out I could.
 
 <p align="center">
   <a href="https://github.com/k-pypin/RB18-RC-Car-Controller/releases/latest/download/rb18-esp32s3-phone.zip"><img width="42%" alt="Download phone firmware ZIP" src="docs/media/phone.png"></a>
